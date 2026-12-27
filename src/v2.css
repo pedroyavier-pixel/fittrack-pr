@@ -373,6 +373,8 @@ input[type="radio"] {
 }
 .start-wrap {
   margin: 16px 0 0;
+  display: flex;
+  gap: 10px;
 }
 .why,
 .load-options,
@@ -883,55 +885,48 @@ input[type="radio"] {
   .bottom-nav {
     position: fixed;
     inset: auto 0 calc(12px + env(safe-area-inset-bottom));
-    width: calc(100% - 30px);
-    max-width: 420px;
+    width: calc(100% - 20px);
+    max-width: 448px;
     height: 66px;
     margin: auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
-    padding: 7px 10px;
+    gap: 2px;
+    padding: 5px;
     background: #232527;
     border: 1px solid #ffffff1c;
-    border-radius: 44px;
+    border-radius: 24px;
     box-shadow: 0 8px 26px #0008;
     z-index: 35;
   }
   @supports (backdrop-filter: blur(10px)) {
     .bottom-nav {
-      background: #262729eb;
+      background: #262729fa;
       backdrop-filter: blur(24px);
     }
   }
-  .bottom-nav button,
-  .bottom-nav button.active {
-    border-radius: 44px;
+  .bottom-nav button {
+    border-radius: 18px;
     flex: 1;
-    min-height: 49px;
-    display: flex;
-    flex-direction: row;
-    gap: 7px;
-    align-items: center;
-    justify-content: center;
-    color: #bcbec4;
+    min-width: 0;
+    min-height: 54px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+    color: #d0d1d4;
   }
   .bottom-nav button span {
-    display: none;
+    font-size: clamp(10px, 2.9vw, 12px);
+    line-height: 1.15;
+    font-weight: 600;
   }
   .bottom-nav button.active {
-    flex: 1.9;
     background: var(--orange);
     color: var(--ink);
-    padding: 0 10px;
   }
   .bottom-nav button.active svg {
     color: inherit;
-  }
-  .bottom-nav button.active span {
-    display: inline;
-    font-size: 14px;
-    font-weight: 650;
   }
   .section-head {
     margin: 11px 0 4px;
@@ -970,9 +965,7 @@ input[type="radio"] {
   .hero {
     padding: 15px;
   }
-  .sync-status span {
-    max-width: 64px;
-  }
+
   .section-head h2 {
     font-size: 16px;
   }
@@ -1282,8 +1275,6 @@ input[type="radio"] {
   }
 }
 
-
-
 button.line-item {
   width: 100%;
   text-align: left;
@@ -1401,4 +1392,322 @@ body:has(.library[open]) {
 }
 .library .motion.cinema {
   z-index: 10;
+}
+
+/* Mobile shortcuts and the per-device notification controls */
+.notification-link,
+.notification-entry,
+.reminders h2,
+.saved-workout,
+button.remove-workout,
+.live-top .remove-workout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.notification-link {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  color: #eeeff1;
+  border-radius: 50%;
+}
+.notification-link[aria-current],
+.notification-link:hover {
+  color: var(--orange);
+  background: #ff7a1a15;
+}
+.settings-page.stack {
+  gap: 14px;
+}
+.settings-page > .section-title {
+  margin: 0;
+}
+.settings-page > .section-title h1 {
+  margin: 0 0 4px;
+  font-size: 30px;
+}
+.settings-page > .tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border: 0;
+  background: var(--panel);
+  border-radius: 15px;
+}
+.settings-page > .tabs button {
+  font-size: 14px;
+  font-weight: 600;
+  padding-inline: 6px;
+  border-radius: 12px;
+}
+.settings-page > .tabs button:not(.active) {
+  color: #c9c9d0;
+}
+.session-result.notice {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 4px 12px;
+}
+.session-result button {
+  min-height: 44px;
+}
+.session-result button:first-of-type {
+  margin-left: auto;
+}
+.notification-entry {
+  padding: 16px;
+  text-align: left;
+  background: var(--panel);
+  color: var(--orange);
+  border-radius: 18px;
+  font-size: 16px;
+  font-weight: 650;
+  gap: 14px;
+}
+.notification-entry span {
+  color: white;
+  flex: 1;
+}
+.notification-entry small,
+.saved-workout small {
+  display: block;
+  font-weight: 450;
+  font-size: 13px;
+  color: #bfc0c7;
+  margin-top: 4px;
+}
+.notification-page {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.notification-page h1 {
+  font-size: clamp(23px, 6vw, 30px);
+}
+.notification-page .section-title {
+  gap: 6px;
+}
+.notification-page .btn {
+  padding-inline: 12px;
+}
+.reminders h2 {
+  font-size: 18px;
+}
+.reminders h2 svg {
+  color: var(--orange);
+  flex-shrink: 0;
+}
+.reminders p,
+.install-steps {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #c4c5ca;
+}
+.reminders button {
+  margin: 0;
+}
+.reminders button.cta {
+  margin: 10px 0;
+  color: var(--ink);
+  font-weight: 650;
+}
+.reminders details {
+  border-top: 1px solid var(--rule);
+  margin-top: 12px;
+}
+.reminders details summary {
+  padding: 15px 0 7px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.reminders .grid2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 14px;
+}
+.reminders .field {
+  font-size: 14px;
+}
+.reminders .field select {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 30px 10px 12px;
+  border: 1px solid #424447;
+  background: #161719 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23ddd' stroke-width='2'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border-radius: 10px;
+  font-size: 16px;
+}
+.reminders .choices {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.reminders .choices button {
+  min-width: 0;
+  padding-inline: 0;
+  font-size: 13px;
+  border-radius: 11px;
+}
+.reminders .choices button:disabled {
+  opacity: 0.44;
+}
+.reminders .choices button[aria-pressed="true"] {
+  background: var(--orange);
+  color: var(--ink);
+}
+.reminders .check-row {
+  min-height: 44px;
+  font-size: 15px;
+}
+.reminders input {
+  flex-shrink: 0;
+}
+.reminders button.btn.ghost {
+  width: 100%;
+  margin-top: 8px;
+}
+.reminders button.turn-off {
+  color: #ff9b95;
+  margin-top: 12px;
+}
+.install-steps {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.install-steps li {
+  margin-top: 12px;
+  padding-left: 3px;
+}
+.install-steps li::marker {
+  color: var(--orange);
+  font-weight: bold;
+}
+.install-steps svg {
+  display: inline;
+  vertical-align: text-bottom;
+}
+.install-steps strong {
+  color: white;
+}
+@media (max-width: 385px) {
+  .topbar .sync-status span {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .topbar-right {
+    gap: 2px;
+  }
+  .notification-page .section-title {
+    flex-wrap: nowrap;
+  }
+  .reminders .choices {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .reminders {
+    padding: 14px;
+  }
+}
+.saved-workout {
+  margin-top: 12px;
+  background: var(--panel);
+  padding: 10px 8px 10px 16px;
+  border-radius: 16px;
+  justify-content: space-between;
+}
+.saved-workout > button:first-child {
+  text-align: left;
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.saved-workout strong {
+  font-size: 15px;
+}
+.history-workout {
+  justify-content: space-between;
+}
+button.remove-workout,
+.live-top .remove-workout {
+  color: #ff9f99;
+  width: auto;
+  padding: 0 10px;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #331f20;
+  flex-shrink: 0;
+  justify-content: center;
+}
+.live-top {
+  gap: 5px;
+}
+.live-top > span {
+  flex: 1;
+  justify-content: center;
+}
+.live-top button:not(.remove-workout) {
+  flex-shrink: 0;
+}
+@media (max-width: 360px) {
+  .live-top {
+    font-size: 15px;
+  }
+  .live-top > span {
+    gap: 4px;
+  }
+  .start-wrap .cta {
+    padding-inline: 8px;
+  }
+}
+.confirm-workout {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(390px, calc(100% - 32px));
+  padding: 22px;
+  background: var(--panel);
+  color: white;
+  border: 1px solid #ffffff1f;
+  border-radius: 22px;
+  box-shadow: 0 16px 58px #0008;
+  overflow-wrap: anywhere;
+}
+.confirm-workout::backdrop {
+  background: #08090bd4;
+}
+.confirm-workout h2 {
+  font-size: 21px;
+}
+.confirm-workout p {
+  color: #c9c9d0;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.confirm-workout strong {
+  color: white;
+}
+.confirm-workout div:last-child {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+}
+.confirm-workout .btn {
+  flex: 1;
+  min-height: 48px;
+  padding-inline: 6px;
+  font-size: 15px;
+}
+.confirm-workout .btn:last-child {
+  background: #ff827a;
+  color: #140707;
 }

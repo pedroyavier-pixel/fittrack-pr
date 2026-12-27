@@ -1,3 +1,4 @@
+import { RemoveWorkout } from "./RemoveWorkout";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CalendarDays,
@@ -369,12 +370,6 @@ export function History({
   function remove(table: Table, row: Row) {
     if (!window.confirm("¿Eliminar esta entrada del historial?")) return;
     try {
-      if (table === "workout_sessions") {
-        store
-          .list("workout_sets")
-          .filter((s) => s.session_id === row.id)
-          .forEach((s) => store.remove("workout_sets", s));
-      }
       store.remove(table, row);
       if (editing?.row.id === row.id) setEditing(null);
       setNotice("Entrada eliminada.");
@@ -520,14 +515,25 @@ export function History({
         >
           <Edit3 size={16} />
         </button>
-        <button
-          type="button"
-          className="btn ghost danger"
-          aria-label={`Eliminar ${row.data.name || row.data.exerciseName || row.data.title || "entrada"}`}
-          onClick={() => remove(table, row)}
-        >
-          <Trash2 size={16} />
-        </button>
+        {table === "workout_sessions" ? (
+          <RemoveWorkout
+            store={store}
+            row={row}
+            onRemoved={() => {
+              setEditing(null);
+              setNotice("Entrenamiento eliminado.");
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="btn ghost danger"
+            aria-label={`Eliminar ${row.data.name || row.data.exerciseName || row.data.title || "entrada"}`}
+            onClick={() => remove(table, row)}
+          >
+            <Trash2 size={16} />
+          </button>
+        )}
       </div>
     );
   }
@@ -671,7 +677,7 @@ export function History({
             className="btn ghost"
             onClick={() => onDate(prDate())}
           >
-            Hoy
+            Ir a hoy
           </button>
         </div>
       </section>
@@ -1012,6 +1018,9 @@ export function History({
                   typeof exercise === "string" ? exercise : exercise.id,
                 ),
             );
+            const count = sessionSets.filter(
+              (row) => row.data.completed !== false,
+            ).length;
             const duration = session.data.startedAt
               ? Math.max(
                   0,
@@ -1030,18 +1039,15 @@ export function History({
                 className="stack"
                 style={{ borderTop: "1px solid #263a42", paddingTop: 12 }}
               >
-                <div className="row">
+                <div className="row history-workout">
                   <div>
                     <strong>{session.data.title || "Entrenamiento"}</strong>
                     <p className="muted">
                       {isFinished(session) ? "Completado" : "Sesión incompleta"}{" "}
                       ·{" "}
-                      {
-                        sessionSets.filter(
-                          (row) => row.data.completed !== false,
-                        ).length
-                      }{" "}
-                      series completadas
+                      {count === 1
+                        ? "1 serie completada"
+                        : count + " series completadas"}
                       {Number.isFinite(duration)
                         ? ` · ${Math.round(duration)} min`
                         : ""}

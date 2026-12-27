@@ -5,8 +5,15 @@ const files = (await readdir(out + "/assets")).map((f) => "assets/" + f);
 const poses = (await readdir(out + "/rig/poses"))
   .filter((n) => n.endsWith(".webp"))
   .map((n) => "rig/poses/" + n);
+const manifest = await readFile(out + "/manifest.webmanifest");
+const icons = [
+  "ft-180.png",
+  ...JSON.parse(manifest).icons.map((icon) => icon.src),
+];
 const digest = createHash("sha256");
-for (const file of poses) digest.update(await readFile(out + "/" + file));
+digest.update(manifest);
+for (const file of [...poses, ...icons])
+  digest.update(await readFile(out + "/" + file));
 const version = createHash("sha256")
   .update(files.join())
   .update(digest.digest())
@@ -14,7 +21,7 @@ const version = createHash("sha256")
   .update(await readFile(out + "/index.html"))
   .digest("hex")
   .slice(0, 12);
-const sw = `const CACHE='fittrack-${version}';const BASE=new URL('./',self.location).href;const FILES=${JSON.stringify(["", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "strength.jpg", "outdoors.jpg", "iron.jpg", ...poses, ...files])}.map(f=>new URL(f,BASE).href);
+const sw = `const CACHE='fittrack-${version}';const BASE=new URL('./',self.location).href;const FILES=${JSON.stringify(["", "index.html", "manifest.webmanifest", ...icons, "strength.jpg", "outdoors.jpg", "iron.jpg", ...poses, ...files])}.map(f=>new URL(f,BASE).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('fittrack-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 async function model(req) {
@@ -44,7 +51,7 @@ self.addEventListener('push',e=>{e.waitUntil((async()=>{
  if(!Object.hasOwn(titles,kind))kind='first';
  await self.registration.showNotification(titles[kind],{
  data:{kind},body:kind==='test'?'Confirma la recepción en la aplicación.':'Abre FitTrack cuando puedas.',
- icon:new URL('icon-192.png',BASE).href,badge:new URL('icon-192.png',BASE).href,
+ icon:new URL('ft-192.png',BASE).href,badge:new URL('ft-192.png',BASE).href,
  tag:'fittrack-'+kind,renotify:true
  });
 })());});
@@ -53,6 +60,6 @@ self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil
  const found=windows.find(w=>w.url.startsWith(BASE));
  const kind=e.notification.data?.kind||'first';
  if(found){found.postMessage({kind});return found.focus()}
- return self.clients.openWindow(BASE+'#'+(kind==='weekly'?'progress':kind==='test'?'settings':kind==='walk'?'workout':kind==='second'?'short':'today'));
+ return self.clients.openWindow(BASE+'#'+(kind==='weekly'?'progress':kind==='test'?'notifications':kind==='walk'?'workout':kind==='second'?'short':'today'));
 })());});`;
 await writeFile(out + "/sw.js", sw + push);

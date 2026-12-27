@@ -1,3 +1,4 @@
+import { RemoveWorkout } from "./RemoveWorkout";
 import {Movement,label,ActivityDemo} from "./Movement";
 import {openSession,planOn,prepare,sessionGear} from "../lib/session";
 import {WeekOverview} from "./WeekOverview";
@@ -77,6 +78,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
   const [restUntil, setRestUntil] = useState<number | undefined>(() => {
+    if (!sessionId) return undefined;
     const raw = localStorage.getItem(`fittrack-rest:${store.userId}`);
     const value = Number(raw);
     return value > Date.now() ? value : undefined;
@@ -87,6 +89,9 @@ export function Workout({ store, date, unit }: WorkoutProps) {
     .list("workout_sessions")
     .find((r) => r.id === sessionId);
   const session = currentSession;
+  useEffect(() => {
+    if (sessionId && !currentSession) setRestUntil(undefined);
+  }, [sessionId, currentSession]);
   const lockedDate = session?.local_date || date;
   const sessionPlan = session?.data.plan || plan;
   const plannedExercises: Exercise[] =
@@ -289,6 +294,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
                   {completedCount} / {plannedExercises.length}
                 </strong>
               </div>
+              <RemoveWorkout store={store} row={session} />
               <div
                 className="session-progress"
                 role="progressbar"
@@ -1570,6 +1576,7 @@ export function ConditioningBlock({
     <div className="card session-bar" style={{padding: "17px"}}>
       <div><span className="eyebrow">TIEMPO TRANSCURRIDO</span><strong className="session-clock"><Clock3 size={17}/>{formatTime(Math.floor(elapsed))}</strong></div>
       <div><span className="eyebrow">RESTANTE DEL PLAN</span><strong>{formatTime(remaining)}</strong></div>
+      {!immersive && liveSession && <RemoveWorkout store={store} row={liveSession}/>}
       {state && state.status !== "finished" && <p className="muted small" aria-live="polite">{remaining === 0 ? "Tiempo del plan cumplido. Confirma los minutos y vueltas que realmente realizaste." : `Vuelta ${round} de ${prescription.rounds} · estación ${stationIndex + 1}: ${stationNames[stationIndex] || "—"} · ${working ? "trabajo" : "descanso"}`}</p>}
       <div className="row" style={{width: "100%"}}>{state?.status === "running" ? <button className="btn ghost" onClick={pause}><Pause size={16}/> Pausar bloque</button> : state?.status !== "finished" && <button className="btn primary" onClick={startOrResume}><Play size={16}/>{state ? "Continuar bloque" : "Comenzar bloque"}</button>}{state?.status === "finished" && <span className="badge"><Check size={16}/> Bloque registrado</span>}</div>
     </div>

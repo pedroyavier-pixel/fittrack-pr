@@ -15,12 +15,36 @@ export const complete = (r: Row) =>
       r.data.plan?.type === "strength" ||
       (!r.data.plan?.type && r.data.exercises?.length)),
   );
+export const isOngoing = (row: Row) =>
+  !!row.data.startedAt && !row.data.endedAt && !row.data.finishedAt;
 export const openSession = (s: FitStore) =>
   s
     .list("workout_sessions")
-    .filter((r) => !r.data.endedAt && !r.data.finishedAt && r.data.startedAt)
+    .filter(isOngoing)
     .sort((a, b) => b.data.startedAt.localeCompare(a.data.startedAt))[0] as
     Row | undefined;
+
+export function workoutChildren(store: FitStore, id: string) {
+  // Older imports kept the relationship in the JSON payload.
+  const linked = (row: Row) => (row.session_id || row.data.sessionId) === id;
+  return {
+    sets: store.list("workout_sets").filter(linked),
+    cardio: store.list("cardio_logs").filter(linked),
+  };
+}
+
+export function removeWorkout(store: FitStore, id: string) {
+  const session = store.list("workout_sessions").find((row) => row.id === id);
+  if (!session || session.user_id !== store.userId)
+    throw Error("No se encontró este entrenamiento.");
+  const { sets, cardio } = workoutChildren(store, id);
+  store.transaction(() => {
+    for (const row of sets) store.remove("workout_sets", row);
+    for (const row of cardio) store.remove("cardio_logs", row);
+    store.remove("workout_sessions", session);
+  });
+}
+
 export const weekCount = (s: FitStore, date: string) =>
   s
     .list("workout_sessions")

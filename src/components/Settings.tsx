@@ -6,6 +6,8 @@ import {patchProfile} from '../lib/session'
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
+  Bell,
+  ChevronRight,
   Check,
   ExternalLink,
   Plus,
@@ -13,7 +15,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { GuideInformation } from "./Onboarding";
-import { PushSettings } from "./PushSettings";
 import { FitStore, seedId } from "../lib/store";
 import {
   profile,
@@ -75,10 +76,12 @@ export function Settings({
   store,
   onClose,
   onPersonalize,
+  onNotifications,
 }: {
   store: FitStore;
   onClose: () => void;
   onPersonalize?: () => void;
+  onNotifications: () => void;
 }) {
   const [tab, setTab] = useState<"profile" | "workout" | "menu">("profile");
   const [p, setP] = useState(() => ({ ...profile(store) }));
@@ -385,8 +388,7 @@ export function Settings({
     <section className="stack settings-page">
       <div className="section-title">
         <div>
-          <p className="eyebrow">A TU MEDIDA</p>
-          <h1>Perfil</h1>
+          <h1>Ajustes</h1>
           <p className="muted">{p.name}</p>
         </div>
         <button type="button" className="btn ghost" onClick={onClose}>
@@ -394,12 +396,24 @@ export function Settings({
           Volver
         </button>
       </div>
+      <button
+        type="button"
+        className="notification-entry"
+        onClick={onNotifications}
+      >
+        <Bell size={22} />
+        <span>
+          Notificaciones
+          <small>Activación, horarios y prueba</small>
+        </span>
+        <ChevronRight size={20} />
+      </button>
       <div className="tabs" aria-label="Secciones de ajustes">
         {(
           [
-            ["profile", "Perfil y objetivos"],
-            ["workout", "Entrenamiento"],
-            ["menu", "Menú semanal"],
+            ["profile", "Perfil"],
+            ["workout", "Rutina"],
+            ["menu", "Menú"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -429,9 +443,8 @@ export function Settings({
       {tab==="profile"&&<>
         <Preferences key={String(!!profile(store).weekBackup)} store={store}/>
         <PrivateWeek store={store} done={()=>selectDay(day)}/>
-        <details className="review-card" id="connections"><summary>Conexiones · Salud y avisos</summary>
+        <details className="review-card" id="connections"><summary>Salud y pasos</summary>
         <Steps store={store} settings date={prDate()}/>
-        <PushSettings store={store}/>
         </details>
         <details className="review-card"><summary>Foto y visualización</summary>
         <p>La foto opcional se guarda en tu perfil privado. Usa un archivo JPEG o PNG.</p>

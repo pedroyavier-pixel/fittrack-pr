@@ -97,6 +97,10 @@ export class FitStore {
   persist() {
     const today = prDate();
     const cutoff = shiftDate(today, -29);
+    // An unfinished workout can be resumed (or discarded) offline even
+    // when its start date is outside the normal browser cache window.
+    const ongoing = new Set(this.list("workout_sessions")
+      .filter(r => !r.data.finishedAt && !r.data.endedAt).map(r => r.id));
     const rows: Partial<Record<Table, Row[]>> = {};
     // Keep the full history in memory and on Supabase; only the durable browser
     // cache is bounded. Pending changes must survive regardless of their date.
@@ -106,7 +110,9 @@ export class FitStore {
       );
       rows[table] = this.all(table).filter(
         (r) =>
-          (table==="workout_sessions"&&!r.data.endedAt&&!r.data.finishedAt&&!r.deleted_at)||
+          (table === "workout_sessions" && ongoing.has(r.id)) ||
+          ((table === "workout_sets" || table === "cardio_logs") &&
+            ongoing.has(r.session_id || r.data.sessionId)) ||
           !r.local_date ||
           (r.local_date >= cutoff && r.local_date <= today) ||
           pendingIds.has(r.id),

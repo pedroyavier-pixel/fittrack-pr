@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Bell } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, BellOff, BellRing, Check, Share } from "lucide-react";
 import {
   currentPush,
   disablePush,
@@ -11,67 +11,69 @@ import { profile } from "../lib/model";
 import { targetDays, patchProfile } from "../lib/session";
 import type { FitStore } from "../lib/store";
 
-export function PushSettings({
-  store,
-  compact = false,
-}: {
-  store: FitStore;
-  compact?: boolean;
-}) {
+export function PushSettings({ store }: { store: FitStore }) {
   const userId = store.userId,
     p = profile(store),
     preview = import.meta.env.MODE === "demo";
-  const { supported, needsInstall } = pushSupport();
+  const { supported, needsInstall, ios } = pushSupport();
   const permission = supported ? Notification.permission : "default";
+  const canRegister = !preview && supported && !needsInstall;
+  const localKey = "ft-push:" + userId;
+  const pendingKey = localKey + ":test";
   const [subscription, setSub] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [failed, setFailed] = useState(false),
-    [sent, setSent] = useState(false);
-  const localKey = "ft-push:" + userId;
-  const [confirmed, setConfirmed] = useState(() =>
-    localStorage.getItem(localKey),
-  );
-  const dismissed = localKey + ":later:" + (p.personalization?.savedAt || "v2");
-  const [later, setLater] = useState(
-    () => localStorage.getItem(dismissed) === "1",
-  );
-  const [show, setShow] = useState(!compact);
-  const [options, setOptions] = useState<{
+    [sent, setSent] = useState(() => localStorage.getItem(pendingKey)),
+    [confirmed, setConfirmed] = useState(() => localStorage.getItem(localKey));
+  const request = useRef(0);
+  const [draft, setDraft] = useState<{
     days: number[];
     first: number;
     second: number;
     paused?: boolean;
     weekly?: boolean;
     walk?: boolean;
-  }>(() => ({
+  }>();
+  const days = targetDays(store);
+  const options: NonNullable<typeof draft> = draft ?? {
     first: 17,
     second: 20,
-    days: targetDays(store),
     ...p.reminders,
-  }));
+    days: (Array.isArray(p.reminders?.days)
+      ? p.reminders.days
+      : days) as number[],
+  };
+  const [saved, setSaved] = useState("");
+  function setOptions(next: typeof draft) {
+    setSaved("");
+    setDraft(next);
+  }
   useEffect(() => {
-    if (preview || !supported || needsInstall) return;
-    let live = true;
-    const refresh = () =>
-      currentPush(userId)
-        .then((v) => {
-          if (live) {
-            setSub(v);
-            setFailed(false);
-          }
-        })
-        .catch(() => {
-          if (live) setFailed(true);
-        });
+    if (!canRegister || busy) return;
+    const refresh = async () => {
+      if (document.hidden) return;
+      const id = ++request.current;
+      try {
+        const sub = await currentPush(userId);
+        if (id !== request.current) return;
+        setSub(sub);
+        setFailed(false);
+      } catch {
+        if (id === request.current) setFailed(true);
+      }
+    };
     void refresh();
     window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      live = false;
+      request.current++;
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [userId]);
+  }, [userId, canRegister, busy]);
   async function run(fn: () => Promise<void>) {
+    request.current++;
     setBusy(true);
     setMessage("");
     try {
@@ -83,59 +85,39 @@ export function PushSettings({
           ? e.message
           : "No se pudo verificar el dispositivo. Revisa la conexión.",
       );
-      setFailed(true);
     } finally {
       setBusy(false);
     }
   }
+  const registered = permission === "granted" && subscription;
   const status = preview
     ? "Simulación local"
     : needsInstall
-      ? "Instalación pendiente"
+      ? "Añade FitTrack a tu inicio"
       : !supported
-        ? "Sin soporte en este navegador"
+        ? "Avisos no disponibles"
         : permission === "denied"
-          ? "Permiso denegado"
+          ? "Permiso bloqueado"
           : failed
-            ? "Error de conexión"
-            : permission !== "granted"
-              ? "Permiso pendiente"
-              : !subscription
-                ? "Permiso concedido · dispositivo sin registrar"
+            ? "No se pudo comprobar el registro"
+            : !registered
+              ? "Activa los avisos"
+              : p.reminders?.paused
+                ? "Avisos en pausa"
                 : confirmed === subscription
-                  ? "Prueba recibida y confirmada"
-                  : "Dispositivo registrado en el servidor";
-  const activate = () => {
-    setShow(true);
-    if (!preview && supported && !needsInstall && permission !== "denied")
-      void run(async () => {
-        const id = await enablePush(userId);
-        setSub(id);
-        setSent(false);
-      });
-  };
-  const activateLabel = permission === "granted" ? "Reparar" : "Activar";
-  if (compact && !show && (later || subscription || preview))
-    return (
-      <button className="muted-action" onClick={() => setShow(true)}>
-        <Bell size={17} /> Recordatorios · {status}
-      </button>
-    );
-  if (compact && !show)
-    return (
-      <section className="push-card">
-        <h3>¿Quieres que te avise si no has entrenado?</h3>
-        <button onClick={activate}>{activateLabel}</button>
-        <button
-          onClick={() => {
-            localStorage.setItem(dismissed, "1");
-            setLater(true);
-          }}
-        >
-          Más tarde
-        </button>
-      </section>
-    );
+                  ? "Prueba confirmada"
+                  : "Avisos activados";
+  const Icon =
+    registered && !p.reminders?.paused
+      ? BellRing
+      : permission === "denied"
+        ? BellOff
+        : Bell;
+  const activate = () =>
+    run(async () => {
+      const id = await enablePush(userId);
+      setSub(id);
+    });
   const schedule = (key: "first" | "second") => (
     <label className="field">
       {key === "first" ? "Primer aviso" : "Segundo aviso"}
@@ -154,91 +136,105 @@ export function PushSettings({
     </label>
   );
   return (
-    <section className="push-card">
-      <h3>Recordatorios</h3>
-      <p role="status">{status}</p>
+    <section className="push-card reminders">
+      <h2 role="status">
+        <Icon size={22} />
+        {status}
+      </h2>
       {preview ? (
         <p>Esta vista no solicita permisos ni envía avisos.</p>
       ) : needsInstall ? (
+        <ol className="install-steps">
+          <li>
+            En Safari, toca <Share size={16} aria-hidden="true" />{" "}
+            <strong>Compartir</strong> y elige{" "}
+            <strong>Agregar a Inicio</strong>.
+          </li>
+          <li>
+            Si aparece <strong>Abrir como app web</strong>, déjalo activado.
+            Toca <strong>Agregar</strong>.
+          </li>
+          <li>
+            Abre el icono FT, toca la campana y elige{" "}
+            <strong>Activar notificaciones</strong>.
+          </li>
+        </ol>
+      ) : !supported ? (
         <p>
-          En Safari, toca Compartir → Añadir a pantalla de inicio. Abre FitTrack
-          desde el icono y toca Activar.
+          {ios
+            ? "Necesitas iOS o iPadOS 16.4 o posterior. Actualiza el dispositivo y abre FitTrack desde la pantalla de inicio."
+            : "Abre FitTrack en un navegador compatible con notificaciones web."}
         </p>
       ) : permission === "denied" ? (
         <p>
-          Activa FitTrack en Ajustes → Notificaciones. Puedes seguir usando la
-          app sin avisos.
+          {ios
+            ? "En Ajustes del dispositivo, abre Notificaciones → FitTrack y activa Permitir notificaciones. Después vuelve aquí."
+            : "Permite las notificaciones de FitTrack en la configuración del navegador y vuelve aquí."}
         </p>
+      ) : !registered ? (
+        <>
+          <p>
+            Recibe un recordatorio si aún tienes pendiente tu entrenamiento.
+          </p>
+          <button className="cta" disabled={busy} onClick={activate}>
+            {busy ? "Un momento…" : "Activar notificaciones"}
+          </button>
+        </>
       ) : (
-        supported && (
-          <div>
-            {!subscription ? (
-              <button disabled={busy} onClick={activate}>
-                {activateLabel}
-              </button>
-            ) : (
-              <>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      await testPush(subscription);
-                      setSent(true);
-                      setMessage(
-                        "El servicio aceptó la prueba. Comprueba la pantalla y confirma la recepción.",
-                      );
-                    })
-                  }
-                >
-                  Enviar prueba
-                </button>
-                {sent && (
-                  <button
-                    onClick={() => {
-                      localStorage.setItem(localKey, subscription);
-                      setConfirmed(subscription);
-                      setSent(false);
-                      setMessage("Recepción confirmada en este dispositivo.");
-                    }}
-                  >
-                    Me llegó
-                  </button>
-                )}
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      await disablePush(userId);
-                      localStorage.removeItem(localKey);
-                      setConfirmed(null);
-                      setSub(null);
-                      setSent(false);
-                    })
-                  }
-                >
-                  Desactivar este dispositivo
-                </button>
-              </>
-            )}
-          </div>
-        )
-      )}
-      {store.cache.queue.length > 0 && (
-        <p>Hay registros sin sincronizar. Los avisos aún pueden llegar.</p>
+        <>
+          <p>
+            {p.reminders?.paused
+              ? "Quita la pausa en tu horario para volver a recibir recordatorios."
+              : "Solo te recordaremos entrenar si tu sesión sigue pendiente."}
+          </p>
+          <button
+            className="cta"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await testPush(registered);
+                localStorage.setItem(pendingKey, registered);
+                setSent(registered);
+                setMessage(
+                  "Prueba enviada. Comprueba si llegó la notificación.",
+                );
+              })
+            }
+          >
+            Enviar prueba
+          </button>
+          {sent === registered && (
+            <button
+              className="btn ghost"
+              onClick={() => {
+                localStorage.setItem(localKey, registered);
+                localStorage.removeItem(pendingKey);
+                setConfirmed(registered);
+                setSent(null);
+                setMessage("Recepción confirmada en este dispositivo.");
+              }}
+            >
+              <Check size={16} /> Me llegó
+            </button>
+          )}
+        </>
       )}
       {message && <p role="status">{message}</p>}
-      <details>
-        <summary>Días y horas de Puerto Rico</summary>
+      {store.cache.queue.length > 0 && (
+        <p>Hay cambios sin sincronizar. Los avisos aún pueden llegar.</p>
+      )}
+      <details open={!!registered}>
+        <summary>Días y horas</summary>
         <p>
-          Los avisos siguen los días de fuerza y sus cambios de fecha. El
-          segundo solo llega si sigue pendiente.
+          Hora de Puerto Rico. Elige tus días de fuerza. El segundo aviso solo
+          llega si la sesión sigue pendiente.
         </p>
         <div className="choices">
           {[1, 2, 3, 4, 5, 6, 0].map((day, i) => (
             <button
               key={day}
-              disabled={!targetDays(store).includes(day)}
-              aria-pressed={options.days.includes(day)}
+              disabled={!days.includes(day)}
+              aria-pressed={days.includes(day) && options.days.includes(day)}
               onClick={() =>
                 setOptions({
                   ...options,
@@ -274,20 +270,32 @@ export function PushSettings({
             }
           </label>
         ))}
+        {!options.days.some((day) => days.includes(day)) && !options.paused && (
+          <p>Sin días seleccionados, no recibirás avisos de fuerza.</p>
+        )}
         {options.first >= options.second ? (
           <p>El segundo aviso debe ser posterior al primero.</p>
         ) : (
           <button
+            className="btn ghost"
+            disabled={busy}
             onClick={() =>
               run(async () => {
-                patchProfile(store, { reminders: options });
-                setMessage("Horario guardado. Se aplicará al sincronizar.");
+                patchProfile(store, {
+                  reminders: {
+                    ...options,
+                    days: options.days.filter((day) => days.includes(day)),
+                  },
+                });
+                setOptions(undefined);
+                setSaved("Horario guardado. Se aplicará al sincronizar.");
               })
             }
           >
             Guardar horario
           </button>
         )}
+        {saved && <p role="status">{saved}</p>}
       </details>
       <details>
         <summary>Si no llegó el aviso</summary>
@@ -297,14 +305,23 @@ export function PushSettings({
           pruebas.
         </p>
       </details>
-      {compact && (
+      {registered && (
         <button
-          onClick={() => {
-            setShow(false);
-            setLater(true);
-          }}
+          disabled={busy}
+          className="turn-off"
+          onClick={() =>
+            run(async () => {
+              await disablePush(userId);
+              localStorage.removeItem(localKey);
+              localStorage.removeItem(pendingKey);
+              setConfirmed(null);
+              setSub(null);
+              setSent(null);
+              setMessage("Notificaciones desactivadas en este dispositivo.");
+            })
+          }
         >
-          Cerrar
+          Desactivar en este dispositivo
         </button>
       )}
     </section>
