@@ -1,3 +1,4 @@
+import { RemoveWorkout, sessionLabel } from "./RemoveWorkout";
 import { HomeProgress } from "./HomeProgress";
 import { Box } from "lucide-react";
 import { poster } from "../rig/assets";
@@ -94,7 +95,8 @@ export function Today({
     [dest, setDest] = useState(shiftDate(date, 1));
   const [external, setExternal] = useState(false);
   const blocked = p.guideBlocked || prefs.alarm;
-  const done = store.list("workout_sessions", date).some(complete);
+  const sessions = store.list("workout_sessions", date);
+  const done = sessions.some(complete);
   const work = prepare(store, plan, minutes, light);
   const strength = !blocked && (!!latest || plan.type === "strength");
   const exs: typeof work.exercises = current?.exercises || work.exercises;
@@ -372,8 +374,22 @@ export function Today({
                       : "Empezar"
                     : "Registrar actividad"}
             </button>
+            {latest && (
+              <RemoveWorkout key={latest.id} store={store} row={latest} />
+            )}
           </div>
         )}
+        {sessions
+          .filter((session) => session.id !== latest?.id)
+          .map((session) => (
+            <div key={session.id} className="saved-workout">
+              <button onClick={() => go("history")}>
+                <strong>{session.data.title || "Entrenamiento"}</strong>
+                <small>{sessionLabel(session, true)}</small>
+              </button>
+              <RemoveWorkout store={store} row={session} />
+            </div>
+          ))}
         {!strength && !blocked && (
           <button className="text-btn" onClick={() => setMove(!move)}>
             Intercambiar con un día de fuerza

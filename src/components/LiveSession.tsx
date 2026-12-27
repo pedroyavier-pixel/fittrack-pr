@@ -30,6 +30,7 @@ import {
   updateSession,
 } from "../lib/session";
 import { Movement, label, Thumb } from "./Movement";
+import { RemoveWorkout } from "./RemoveWorkout";
 import { ConditioningBlock } from "./Workout";
 
 type Props = {
@@ -140,9 +141,8 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
           </>
         )}
       </span>
-      {block ? (
-        <span />
-      ) : (
+      <RemoveWorkout store={store} row={row} onRemoved={back} />
+      {!block && (
         <button
           onClick={pause}
           aria-label={paused ? "Reanudar sesión" : "Pausar sesión"}

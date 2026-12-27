@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Activity,
+  Bell,
   House,
   Dumbbell,
   Utensils,
@@ -43,7 +44,14 @@ const History = lazy(() =>
 const Settings = lazy(() =>
   import("./components/Settings").then((m) => ({ default: m.Settings })),
 );
-type View = "today" | "workout" | "meals" | "history" | "progress" | "settings";
+type View =
+  | "today"
+  | "workout"
+  | "meals"
+  | "history"
+  | "progress"
+  | "settings"
+  | "notifications";
 export default function App() {
   const [session, setSession] = useState<Session | null>();
   const [error, setError] = useState("");
@@ -89,13 +97,22 @@ export function FitTrackShell({
   const [view, setView] = useState<View>(() => {
     const target = window.location.hash.slice(1);
     return (
-      ["workout", "meals", "history", "progress", "settings"].includes(target)
+      [
+        "workout",
+        "meals",
+        "history",
+        "progress",
+        "settings",
+        "notifications",
+      ].includes(target)
         ? target
         : "today"
     ) as View;
   });
+  const [returnView, setReturnView] = useState<View>("today");
   const [live, setLive] = useState<string>();
   const [result, setResult] = useState("");
+  const [finishedId, setFinishedId] = useState<string>();
   const row = store
     .list("workout_sessions")
     .find((r) => r.id === live && !r.data.endedAt && !r.data.finishedAt);
@@ -115,7 +132,7 @@ export function FitTrackShell({
         kind === "weekly"
           ? "progress"
           : kind === "test"
-            ? "settings"
+            ? "notifications"
             : kind === "walk"
               ? "workout"
               : "today",
@@ -127,7 +144,7 @@ export function FitTrackShell({
     };
     navigator.serviceWorker?.addEventListener("message", open);
     return () => navigator.serviceWorker?.removeEventListener("message", open);
-  }, [live]);
+  }, [live, view]);
   const [now, setNow] = useState(new Date());
   const [selected, setSelected] = useState<string>();
   const [notice, setNotice] = useState("");
@@ -156,10 +173,14 @@ export function FitTrackShell({
     { id: "today", name: "Hoy", icon: House },
     { id: "workout", name: "Entrenar", icon: Dumbbell },
     { id: "meals", name: "Comidas", icon: Utensils },
-
     { id: "progress", name: "Progreso", icon: ChartNoAxesCombined },
   ] as const;
+  const inSettings = view === "settings" || view === "notifications";
   function changeView(v: View) {
+    if (view !== v) {
+      if (v === "notifications") setReturnView(view);
+      setResult("");
+    }
     setView(v);
     if (window.location.hash) history.replaceState(null, "", "#" + v);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -194,6 +215,7 @@ export function FitTrackShell({
     localStorage.removeItem(store.key);
     localStorage.removeItem("ft-steps:" + store.userId);
     localStorage.removeItem("ft-push:" + store.userId);
+    localStorage.removeItem("ft-push:" + store.userId + ":test");
     localStorage.removeItem(`fittrack-rest:${store.userId}`);
   }
   if (!store.hydrated && !store.list("user_profiles").length)
@@ -241,7 +263,9 @@ export function FitTrackShell({
             changeView("today");
           }}
           finish={(count) => {
+            setFinishedId(row.id);
             setLive(undefined);
+            changeView("today");
             setResult(
               count
                 ? count +
@@ -252,10 +276,9 @@ export function FitTrackShell({
                       : count === 1
                         ? " serie registrada"
                         : " series registradas") +
-                    ". Revisa tu progreso y reserva tiempo para recuperar."
+                    "."
                 : "Bloque parcial guardado.",
             );
-            changeView("today");
           }}
         />
       </Suspense>
@@ -298,7 +321,10 @@ export function FitTrackShell({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <button onClick={() => changeView("settings")}>
+          <button
+            className={inSettings ? "active" : ""}
+            onClick={() => changeView("settings")}
+          >
             <SettingsIcon size={18} />
             Ajustes
           </button>
@@ -316,11 +342,13 @@ export function FitTrackShell({
           </span>
           <span className="desktop-breadcrumb">
             MI ESPACIO <ChevronRight size={13} />{" "}
-            {view === "settings"
-              ? "Ajustes"
-              : view === "history"
-                ? "Historial"
-                : nav.find((n) => n.id === view)?.name}
+            {view === "notifications"
+              ? "Notificaciones"
+              : view === "settings"
+                ? "Ajustes"
+                : view === "history"
+                  ? "Historial"
+                  : nav.find((n) => n.id === view)?.name}
           </span>
           <div className="topbar-right">
             <button
@@ -348,6 +376,15 @@ export function FitTrackShell({
                           ? "Reintentar guardado"
                           : "Sincronizado"}
               </span>
+            </button>
+            <button
+              className="notification-link"
+              aria-label="Abrir notificaciones"
+              title="Notificaciones"
+              aria-current={view === "notifications" ? "page" : undefined}
+              onClick={() => changeView("notifications")}
+            >
+              <Bell size={21} />
             </button>
             <button
               className="avatar"
@@ -386,7 +423,7 @@ export function FitTrackShell({
                   : "Modo sin conexión: puedes registrar con los datos ya guardados en este dispositivo."}
               </div>
             )}
-            {!deck && view !== "settings" && (
+            {!deck && !inSettings && (
               <div className="section-head page-title">
                 <h1>
                   {view === "history"
@@ -402,7 +439,7 @@ export function FitTrackShell({
                 )}
               </div>
             )}
-            {!deck && view !== "settings" && (
+            {!deck && !inSettings && (
               <div className="date-strip">
                 <div className="week-days">
                   {Array.from({ length: 7 }, (_, i) => {
@@ -464,20 +501,23 @@ export function FitTrackShell({
                 </div>
               </div>
             )}
-            {result && (
-              <div className="notice" role="status">
-                {result}
-                <button
-                  onClick={() => {
-                    setResult("");
-                    changeView("progress");
-                  }}
-                >
-                  Progreso
-                </button>
-                <button onClick={() => setResult("")}>Cerrar</button>
-              </div>
-            )}
+            {result &&
+              store
+                .list("workout_sessions", date)
+                .some((r) => r.id === finishedId) && (
+                <div className="notice session-result" role="status">
+                  {result}
+                  <button
+                    onClick={() => {
+                      setResult("");
+                      changeView("progress");
+                    }}
+                  >
+                    Progreso
+                  </button>
+                  <button onClick={() => setResult("")}>Cerrar</button>
+                </div>
+              )}
             {deck && (
               <Today
                 key={date + view}
@@ -495,10 +535,7 @@ export function FitTrackShell({
                 }}
               >
                 {view === "today" && (
-                  <>
-                    <Steps key={date} store={store} date={date} />
-                    <PushSettings store={store} compact />
-                  </>
+                  <Steps key={date} store={store} date={date} />
                 )}
               </Today>
             )}
@@ -534,12 +571,28 @@ export function FitTrackShell({
             {view === "progress" && (
               <Progress store={store} date={date} unit={unit} />
             )}
+            {view === "notifications" && (
+              <div className="notification-page">
+                <div className="section-title">
+                  <h1>Notificaciones</h1>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => changeView(returnView)}
+                  >
+                    <ChevronLeft size={18} /> Volver
+                  </button>
+                </div>
+                <PushSettings store={store} />
+              </div>
+            )}
             {view === "settings" && (
               <>
                 <Settings
                   store={store}
                   onClose={() => changeView("today")}
                   onPersonalize={() => setCustomizing(true)}
+                  onNotifications={() => changeView("notifications")}
                 />
                 <div className="card mobile-signout">
                   <button className="btn ghost" onClick={signOut}>
@@ -563,18 +616,24 @@ export function FitTrackShell({
         </footer>
       </div>
       <nav className="bottom-nav" aria-label="Principal">
-        {nav.map(({ id, name, icon: Icon }) => (
-          <button
-            key={id}
-            aria-label={name}
-            aria-current={view === id ? "page" : undefined}
-            onClick={() => changeView(id)}
-            className={view === id ? "active" : ""}
-          >
-            <Icon size={21} />
-            <span>{name}</span>
-          </button>
-        ))}
+        {[
+          ...nav,
+          { id: "settings", name: "Ajustes", icon: SettingsIcon } as const,
+        ].map(({ id, name, icon: Icon }) => {
+          const active = id === "settings" ? inSettings : view === id;
+          return (
+            <button
+              key={id}
+              aria-label={name}
+              aria-current={active ? "page" : undefined}
+              onClick={() => changeView(id)}
+              className={active ? "active" : ""}
+            >
+              <Icon size={21} />
+              <span>{name}</span>
+            </button>
+          );
+        })}
       </nav>
     </div>
   );

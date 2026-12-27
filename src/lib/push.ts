@@ -14,6 +14,7 @@ export function pushSupport() {
       "serviceWorker" in navigator &&
       "PushManager" in window &&
       "Notification" in window,
+    ios,
     needsInstall: ios && !installed,
   };
 }
@@ -54,8 +55,9 @@ export async function enablePush(userId: string) {
     atob(VAPID_PUBLIC_KEY.replace(/-/g, "+").replace(/_/g, "/")),
     (c) => c.charCodeAt(0),
   );
+  const previous = await reg.pushManager.getSubscription();
   const sub =
-    (await reg.pushManager.getSubscription()) ||
+    previous ||
     (await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: bytes,
@@ -74,8 +76,11 @@ export async function enablePush(userId: string) {
     .select("id")
     .single();
   if (error) {
-    await sub.unsubscribe();
-    throw error;
+    // A failed registration retry must not invalidate an existing subscription.
+    if (!previous) await sub.unsubscribe();
+    throw new Error(
+      "No se pudo registrar este dispositivo. Comprueba la conexión y vuelve a intentarlo.",
+    );
   }
   return data.id as string;
 }

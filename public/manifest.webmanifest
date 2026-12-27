@@ -1,1 +1,32 @@
-{"id":"./","name":"FitTrack PR","short_name":"FitTrack","description":"Tu entrenamiento, nutrición y progreso, cada día.","lang":"es-PR","start_url":"./","scope":"./","display":"standalone","background_color":"#101112","theme_color":"#101112","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "id": "./",
+  "name": "FitTrack PR",
+  "short_name": "FitTrack",
+  "description": "Tu entrenamiento, nutrición y progreso, cada día.",
+  "lang": "es-PR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101112",
+  "theme_color": "#101112",
+  "icons": [
+    {
+      "src": "ft-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ft-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ft-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
