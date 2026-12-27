@@ -10,5 +10,137 @@
   "smith-squat": {
     "bytes": 276132,
     "video": 149
+  },
+  "flat-dumbbell-press": {
+    "bytes": 255798,
+    "video": 84
+  },
+  "dumbbell-row": {
+    "bytes": 252040,
+    "video": 96
+  },
+  "dumbbell-biceps-curl": {
+    "bytes": 145696,
+    "video": 224
+  },
+  "hammer-curl": {
+    "bytes": 114805,
+    "video": 227
+  },
+  "hip-thrust": {
+    "bytes": 232249,
+    "video": 245
+  },
+  "lateral-raises": {
+    "bytes": 321575,
+    "video": 184
+  },
+  "lying-leg-curl": {
+    "bytes": 252176,
+    "video": 211
+  },
+  "leg-extension": {
+    "bytes": 248358,
+    "video": 213
+  },
+  "dumbbell-rdl": {
+    "bytes": 272890,
+    "video": 181
+  },
+  "incline-bench-press": {
+    "bytes": 309293,
+    "video": 193
+  },
+  "machine-shoulder-press": {
+    "bytes": 303093,
+    "video": 116
+  },
+  "seated-dumbbell-shoulder-press": {
+    "bytes": 247011,
+    "video": 112
+  },
+  "seated-calf-raises": {
+    "bytes": 231007,
+    "video": 190
+  },
+  "bulgarian-split-squat": {
+    "bytes": 171818,
+    "video": 155
+  },
+  "machine-reverse-fly": {
+    "bytes": 176626,
+    "video": 124
+  },
+  "rope-triceps-pushdown": {
+    "bytes": 361848,
+    "video": 136
+  },
+  "hack-squat": {
+    "bytes": 337132,
+    "video": 157
+  },
+  "bench-press": {
+    "bytes": 299087,
+    "video": 81
+  },
+  "lying-dumbbell-triceps-extension": {
+    "bytes": 181811,
+    "video": 236
+  },
+  "romanian-deadlift": {
+    "bytes": 279199,
+    "video": 182
+  },
+  "leg-press": {
+    "bytes": 295991,
+    "video": 221
+  },
+  "standing-calf-raises": {
+    "bytes": 136572,
+    "video": 192
+  },
+  "lat-pulldown": {
+    "bytes": 220457,
+    "video": 104
+  },
+  "glute-bridge": {
+    "bytes": 404982,
+    "video": "cc0"
+  },
+  "goblet-squat": {
+    "bytes": 244825,
+    "video": "cc0"
+  },
+  "exercise-ball-leg-curl": {
+    "bytes": 368502,
+    "video": "cc0"
+  },
+  "push-ups": {
+    "bytes": 363560,
+    "video": "cc0"
+  },
+  "seated-leg-curl": {
+    "bytes": 423244,
+    "video": "cc0"
+  },
+  "neutral-grip-lat-pulldown": {
+    "bytes": 309450,
+    "video": "cc0"
+  },
+  "rear-delt-fly": {
+    "bytes": 217700,
+    "video": "cc0"
+  },
+  "seated-arnold-press": {
+    "bytes": 413392,
+    "video": "cc0"
+  },
+  "seated-dumbbell-calf-raise": {
+    "bytes": 156691,
+    "video": "cc0"
+  },
+  "wall-push-up": {
+    "bytes": 33270,
+    "video": "cdc"
   }
 }

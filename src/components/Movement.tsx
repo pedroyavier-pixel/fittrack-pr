@@ -15,7 +15,8 @@ import type { Exercise } from "../data/training";
 import clips from "../data/motion.json";
 import { gear, gearNames } from "../lib/session";
 
-const inventory: Record<string, { bytes: number; video: number }> = clips;
+const inventory: Record<string, { bytes: number; video: string | number }> =
+  clips;
 const mediaBase = import.meta.env.BASE_URL + "motion/";
 const cacheName = "ft-motion-v1";
 export const clip = (id: string) =>
@@ -188,6 +189,14 @@ export function Movement({
       {enabled ? (
         <>
           <div className="screen">
+            {typeof inventory[e.id].video === "string" && (
+              <span className="illustration">
+                {inventory[e.id].video === "cc0"
+                  ? "Ilustración con IA"
+                  : "Ilustración CDC"}{" "}
+                · En revisión
+              </span>
+            )}
             <video
               ref={video}
               src={src}
@@ -249,7 +258,9 @@ export function Movement({
               <ChevronDown size={15} />
             </button>
             <button
-              aria-label="Cambiar velocidad del video"
+              aria-label={
+                (slow ? "0.5×" : "1×") + " · Cambiar velocidad del video"
+              }
               onClick={() => {
                 if (video.current) video.current.playbackRate = slow ? 1 : 0.5;
                 setSlow(!slow);
@@ -333,24 +344,46 @@ export function Movement({
             <small>
               El video muestra el recorrido. La velocidad de reproducción no
               indica el ritmo de la serie. Revisión profesional pendiente.{" "}
-              <a
-                href={
-                  "https://wger.de/api/v2/video/" + inventory[e.id].video + "/"
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                Goulart · wger
-              </a>{" "}
-              ·{" "}
-              <a
-                href="https://creativecommons.org/licenses/by-sa/4.0/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                CC BY-SA 4.0
-              </a>{" "}
-              · extracto comprimido sin audio.
+              {inventory[e.id].video === "cdc" ? (
+                <a
+                  href="https://commons.wikimedia.org/wiki/File:Wallpushup-CDC_strength_training_for_older_adults.gif"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  CDC · dominio público en EE. UU.
+                </a>
+              ) : inventory[e.id].video === "cc0" ? (
+                <a
+                  href="https://github.com/namnq/workout-free-videos/tree/40ec65fc6587397f1b026e14319780ff7424eb58"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  namnq · CC0 · ilustración sintética
+                </a>
+              ) : (
+                <>
+                  <a
+                    href={
+                      "https://wger.de/api/v2/video/" +
+                      inventory[e.id].video +
+                      "/"
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Goulart · wger
+                  </a>{" "}
+                  ·{" "}
+                  <a
+                    href="https://creativecommons.org/licenses/by-sa/4.0/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    CC BY-SA 4.0
+                  </a>{" "}
+                  · extracto comprimido sin audio.
+                </>
+              )}
             </small>
           )}
         </div>
