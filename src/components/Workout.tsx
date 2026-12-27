@@ -1,4 +1,4 @@
-import {Movement,label} from "./Movement";
+import {Movement,label,ActivityDemo} from "./Movement";
 import {openSession,planOn,prepare,sessionGear} from "../lib/session";
 import {WeekOverview} from "./WeekOverview";
 import {exerciseVariants,variantNotice} from "../data/exerciseVariants";
@@ -1316,6 +1316,7 @@ export function CardioCard({
         </select></label>
         {!intervals && <label className="field"><span>Tiempo realizado (minutos)</span><input type="number" min="0.01" max="1440" step="0.5" inputMode="decimal" value={minutes} onChange={event => setMinutes(event.target.value)}/></label>}
       </div>
+      <ActivityDemo id={kind} key={kind}/>
       <label className="technique-check"><input type="checkbox" checked={intervals} onChange={event => setIntervals(event.target.checked)}/><span>Registrar por intervalos (cualquier actividad)</span></label>
       {intervals && <>
         <div className="grid2">

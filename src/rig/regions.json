@@ -1,0 +1,147 @@
+{
+  "gm": {
+    "label": "Glúteo mayor",
+    "L": "gm.L.001",
+    "R": "gm.R.001"
+  },
+  "sol": {
+    "label": "Sóleo",
+    "L": "sol.L",
+    "R": "sol.R"
+  },
+  "tib": {
+    "label": "Tibial anterior",
+    "L": "tib.L",
+    "R": "tib.R"
+  },
+  "gas": {
+    "label": "Gastrocnemio",
+    "L": "gas.L",
+    "R": "gas.R"
+  },
+  "ham": {
+    "label": "Isquiotibiales",
+    "L": "ham.L",
+    "R": "ham.R"
+  },
+  "quad": {
+    "label": "Cuádriceps",
+    "L": "quad.L",
+    "R": "quad.R"
+  },
+  "am": {
+    "label": "Aductor mayor",
+    "L": "am.L",
+    "R": "am.R"
+  },
+  "oe": {
+    "label": "Oblicuo externo",
+    "L": "oe.L",
+    "R": "oe.R"
+  },
+  "flex": {
+    "label": "Flexores de muñeca y dedos",
+    "L": "flex.L",
+    "R": "flex.R"
+  },
+  "ra": {
+    "label": "Recto abdominal",
+    "L": "ra.L",
+    "R": "ra.R"
+  },
+  "es": {
+    "label": "Erectores espinales",
+    "L": "es.L",
+    "R": "es.R"
+  },
+  "ext": {
+    "label": "Extensores de muñeca y dedos",
+    "L": "ext.L",
+    "R": "ext.R"
+  },
+  "bra": {
+    "label": "Braquiorradial",
+    "L": "bra.L",
+    "R": "bra.R"
+  },
+  "lat": {
+    "label": "Dorsal ancho",
+    "L": "lat.L",
+    "R": "lat.R"
+  },
+  "tri": {
+    "label": "Tríceps braquial",
+    "L": "tri.L",
+    "R": "tri.R"
+  },
+  "bi": {
+    "label": "Bíceps braquial",
+    "L": "bi.L",
+    "R": "bi.R"
+  },
+  "lt": {
+    "label": "Trapecio inferior",
+    "L": "lt.L",
+    "R": "lt.R"
+  },
+  "sa": {
+    "label": "Serrato anterior",
+    "L": "sa.L",
+    "R": "sa.R"
+  },
+  "br": {
+    "label": "Braquial",
+    "L": "br.L",
+    "R": "br.R"
+  },
+  "pec": {
+    "label": "Pectoral mayor, porción esternocostal",
+    "L": "pec.L",
+    "R": "pec.R"
+  },
+  "ut": {
+    "label": "Trapecio superior",
+    "L": "ut.L",
+    "R": "ut.R"
+  },
+  "da": {
+    "label": "Deltoides anterior",
+    "L": "da.L",
+    "R": "da.R"
+  },
+  "dm": {
+    "label": "Deltoides medio",
+    "L": "dm.L",
+    "R": "dm.R"
+  },
+  "dp": {
+    "label": "Deltoides posterior",
+    "L": "dp.L",
+    "R": "dp.R"
+  },
+  "infra": {
+    "label": "Infraespinoso",
+    "L": "infra.L",
+    "R": "infra.R"
+  },
+  "tm": {
+    "label": "Redondo mayor",
+    "L": "tm.L",
+    "R": "tm.R"
+  },
+  "mt": {
+    "label": "Trapecio medio",
+    "L": "mt.L",
+    "R": "mt.R"
+  },
+  "peccl": {
+    "label": "Pectoral mayor, porción clavicular",
+    "L": "peccl.L",
+    "R": "peccl.R"
+  },
+  "neck": {
+    "label": "Esternocleidomastoideo",
+    "L": "neck.L",
+    "R": "neck.R"
+  }
+}

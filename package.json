@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "rig:refine": "python3 scripts/refine-rig.py .qa/rig/FitTrack-Lat.glb && node --experimental-strip-types scripts/fit-lat.mjs",
+    "rig:export": "node scripts/export-library.mjs",
     "demo": "node scripts/preview.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build && node scripts/build-sw.mjs",
@@ -17,12 +19,14 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "recharts": "3.7.0",
-    "tailwindcss": "4.1.18"
+    "tailwindcss": "4.1.18",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@testing-library/react": "16.3.0",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@types/three": "0.180.0",
     "@vitejs/plugin-react": "5.1.4",
     "jsdom": "26.1.0",
     "typescript": "5.9.3",

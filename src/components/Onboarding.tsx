@@ -59,7 +59,7 @@ export function GuideInformation() {
           Las reglas ajustan selección, frecuencia, series y repeticiones según
           tus respuestas. Las fuentes y la bibliografía respaldan principios
           generales; no significan que esta rutina individual haya sido validada
-          clínicamente. Los videos y las indicaciones técnicas están en cada
+          clínicamente. Las demostraciones 3D y las indicaciones técnicas están en cada
           ejercicio.
         </p>
         <h3>Fuentes y bibliografía</h3>

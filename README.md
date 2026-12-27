@@ -4,7 +4,7 @@
 
 En esta rama, ejecuta `npm ci` y `npm run demo`. Abre [la vista previa local](http://127.0.0.1:4173/fittrack-pr/) con datos ficticios. Se puede reiniciar desde Perfil. La demo no usa una cuenta real. El desarrollo normal con `npm run dev` sí se conecta al proyecto configurado.
 
-Consulta [la auditoría, las pruebas y la activación pendiente](docs/VALIDATION-V2.md) y [la cobertura por ejercicio](docs/MOVIMIENTOS.md). El flujo de publicación sigue ligado a `main`. Conserva la rama en revisión hasta aprobar la puesta en producción.
+Consulta [la auditoría, las pruebas y la activación pendiente](docs/VALIDATION-V2.md) y [la biblioteca 3D con las fuentes y pruebas por ejercicio](docs/MOVIMIENTOS-3D.md). En **Hoy** puedes abrir el modelo con el cubo y consultar tus gráficas de 4 u 8 semanas. **Entrenar** contiene las 73 demostraciones. El flujo de publicación sigue ligado a `main`. Conserva la rama en revisión hasta aprobar la puesta en producción.
 
 ## Referencia de la versión publicada
 

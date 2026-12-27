@@ -9,13 +9,13 @@ const { chromium, webkit } = require("playwright"),
       engine === "chrome" ? { channel: "chrome" } : {},
     ),
     ctx = await browser.newContext({
-      viewport: { width: 390, height: 844 },
+      viewport: { width: Number(process.env.WIDTH || 390), height: 844 },
       locale: "es-PR",
       timezoneId: "America/Puerto_Rico",
       isMobile: true,
     }),
     p = await ctx.newPage();
-  p.setDefaultTimeout(4600);
+  p.setDefaultTimeout(11000);
   const click = (name) =>
     p
       .getByRole("button", { name, exact: typeof name === "string" })
@@ -30,98 +30,156 @@ const { chromium, webkit } = require("playwright"),
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
       assert.deepEqual(
-        ax.violations.map((v) => v.id),
+        ax.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
         [],
       );
     }
   };
   p.on("pageerror", (e) => console.log("EXC", e.message.slice(0, 130)));
+  const model = p.locator('canvas[data-ready="true"]').first();
+  const position = p.getByRole("slider", {
+    name: "Posición de la demostración",
+  });
+  const errors = [];
+  let bridge;
+  p.on("pageerror", (err) => errors.push(err.message));
   try {
-    await p.goto("http://127.0.0.1:4173/fittrack-pr/");
+    const base = process.env.URL || "http://127.0.0.1:4173/fittrack-pr/";
+    assert.ok(base.startsWith("http://127.0.0.1:"));
+    // A disposable loopback origin lets WebKit lose its real server.
+    // Its "offline" switch also cancels the navigation to the service worker.
+    let url = base;
+    if (engine === "webkit") {
+      const http = require("node:http");
+      bridge = http.createServer(async (req, res) => {
+        try {
+          const asset = new URL(req.url, base);
+          if (
+            asset.origin !== new URL(base).origin ||
+            !asset.href.startsWith(base)
+          )
+            throw Error();
+          const body = await fetch(asset);
+          res.writeHead(body.status, {
+            "content-type":
+              body.headers.get("content-type") || "application/octet-stream",
+            "cache-control": "no-store",
+          });
+          res.end(Buffer.from(await body.arrayBuffer()));
+        } catch {
+          res.writeHead(404);
+          res.end();
+        }
+      });
+      await new Promise((r) => bridge.listen(0, "127.0.0.1", r));
+      url = base.replace(
+        ":" + new URL(base).port + "/",
+        ":" + bridge.address().port + "/",
+      );
+    }
+    await p.goto(url);
+    await p.locator(".home-stats").waitFor();
+    assert.equal(await p.locator(".intro-bars button").count(), 4);
+    await shot("3d-home");
+    await click("8 sem.");
+    assert.equal(await p.locator(".intro-bars button").count(), 8);
+    await click("Series");
+    await p.locator(".intro-bars button").nth(4).click();
+    await p.reload();
+    await p.locator(".stat-tabs [aria-pressed=true]").waitFor();
+    assert.equal(
+      await p.locator(".stat-tabs [aria-pressed=true]").textContent(),
+      "Series",
+    );
+    await click("Fuerza");
     await click("Entrenar");
     await click("Biblioteca de ejercicios");
-    await shot("library");
-    await p.getByRole("searchbox").fill("pallof");
+    assert.equal(await p.locator(".library .line-item").count(), 59);
+    await click("Cardio y movilidad");
+    assert.equal(await p.locator(".library .line-item").count(), 14);
     await p.locator(".library .line-item").first().click();
-    await p.getByText("Demostración pendiente", { exact: true }).waitFor();
+    await model.waitFor();
     await click("Volver a la biblioteca");
-    await p.getByRole("searchbox").fill("sentadilla a silla");
+    await click("Fuerza");
+    await p.getByRole("searchbox").fill("jalón al pecho");
     await p.locator(".library .line-item").first().click();
+    await model.waitFor();
     await click("Ver técnica");
-    await shot("chair");
+    await click("Pausar demostración");
+    await click(/Cámara lenta/);
+    const t = await position.inputValue();
+    await p.waitForTimeout(320);
+    assert.equal(await position.inputValue(), t);
+    await click("Perfil");
+    await click("Frente");
+    await click("Espalda");
+    await click("Músculos");
+    await click("Músculos");
+    await click("Acercar modelo");
+    await click("Alejar modelo");
+    await position.focus();
+    await p.keyboard.press("End");
+    await click("Reproducir demostración");
+    await p.waitForTimeout(640);
+    const played = Number(await position.inputValue());
+    assert.ok(played > 0 && played < 0.14, "cámara lenta y bucle " + played);
+    await click("Pausar demostración");
+    await position.evaluate((el) => {
+      el.valueAsNumber = 0.252;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await click("Pantalla completa");
-    await shot("cinema");
+    await shot("3d-full");
     await click("Salir de pantalla completa");
+    await shot("3d-lat");
     await click("Cerrar biblioteca");
     await click("Hoy");
-    await click("12 min");
+    await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await click(/Descargar biblioteca/);
+    await p.getByText("Biblioteca 3D lista sin conexión.").waitFor();
+    const cached = await p.evaluate(async () => {
+      const names = await caches.keys();
+      return Promise.all(
+        names.map(async (n) => [
+          n,
+          (await (await caches.open(n)).keys()).length,
+        ]),
+      );
+    });
+    console.log("cache", cached);
+    assert.ok(cached.some(([k, n]) => k.startsWith("ft-rig") && n === 1));
+    await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+    if (bridge) {
+      bridge.closeAllConnections();
+      await new Promise((r) => bridge.close(r));
+    } else await ctx.setOffline(true);
+    await p.reload();
     await click("Empezar");
-    await p.locator("video").waitFor();
-    const measure = await p.locator("video").evaluate(async (v) => {
-      await v.play();
-      v.playbackRate = 1;
-      v.currentTime = v.duration - 0.2;
-      const before = v.currentTime;
-      await new Promise((r) => setTimeout(r, 710));
-      return [before, v.currentTime, v.loop, v.muted];
-    });
-    assert.ok(measure[0] > measure[1] && measure[2] && measure[3]);
-    console.log("loop", measure);
-    await click("1× · Cambiar velocidad del video");
-    await click("Pausar video");
-    const result = await p.locator("video").evaluate(async (v) => {
-      const t = v.currentTime;
-      await new Promise((r) => setTimeout(r, 600));
-      return [t, v.currentTime, v.playbackRate, v.paused];
-    });
-    assert.equal(result[0], result[1]);
-    assert.equal(result[2], 0.5);
-    console.log("paused", result);
+    await model.waitFor();
+    await shot("3d-training");
+    await click("Confirmar serie 1");
+    await p.getByRole("button", { name: "Deshacer serie 1" }).first().waitFor();
     await click("Volver sin perder la sesión");
-    const check = await p.evaluate(async () => {
-      const inventory = await (await fetch("motion/credits.json")).json(),
-        failed = [];
-      const el = document.createElement("video");
-      el.muted = true;
-      el.playsInline = true;
-      el.preload = "auto";
-      document.body.appendChild(el);
-      for (const [id, c] of Object.entries(inventory)) {
-        const ok = await new Promise((resolve) => {
-          const t = setTimeout(() => resolve(false), 4500);
-          el.onloadeddata = () => {
-            clearTimeout(t);
-            resolve(
-              el.duration > 1 &&
-                Math.abs(el.duration - c.seconds) < 0.7 &&
-                el.videoWidth === 720,
-            );
-          };
-          el.onerror = () => {
-            clearTimeout(t);
-            resolve(false);
-          };
-          el.src = "motion/" + id + ".mp4";
-          el.load();
-        });
-        if (!ok) failed.push(id);
-      }
-      el.remove();
-      return [Object.keys(inventory).length, failed];
-    });
-    console.log("decoded", check);
-    assert.deepEqual(check, [
-      Object.keys(require("../src/data/motion.json")).length,
-      [],
-    ]);
-  } catch (e) {
-    console.log(
-      "ERROR",
-      e.message.slice(-480),
-      (await p.locator("body").innerText()).slice(0, 100),
+    await p.reload();
+    await click("Continuar");
+    await model.waitFor();
+    await p.getByRole("button", { name: "Deshacer serie 1" }).first().waitFor();
+    assert.equal(await p.locator("video").count(), 0);
+    assert.deepEqual(errors, []);
+    console.log(engine, "3D, interfaz y registro sin conexión verificados");
+  } catch (err) {
+    console.error(err.message.slice(0, 590));
+    console.error(
+      (
+        await p
+          .locator("body")
+          .innerText()
+          .catch(() => "")
+      ).slice(0, 220),
     );
     process.exitCode = 1;
   } finally {
+    if (bridge?.listening) bridge.close();
     await browser.close();
   }
 })();

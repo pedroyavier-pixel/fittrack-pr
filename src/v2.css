@@ -555,13 +555,7 @@ input[type="radio"] {
   overflow: hidden;
   border-radius: 20px;
 }
-.screen video {
-  width: 100%;
-  aspect-ratio: 16/9;
-  display: block;
-  object-fit: contain;
-  max-height: 38dvh;
-}
+
 .glass {
   position: absolute;
   bottom: 8px;
@@ -607,9 +601,7 @@ input[type="radio"] {
   max-width: 1024px;
   margin: auto;
 }
-.cinema video {
-  max-height: 82dvh;
-}
+
 .cinema .tech,
 .cinema .motion-actions {
   max-width: 720px;
@@ -1290,17 +1282,7 @@ input[type="radio"] {
   }
 }
 
-.motion .illustration {
-  display: block;
-  text-align:center;
-  margin-bottom:4px;
-  font-size: 12px;
-  padding: 5px 10px;
-  border-radius: 12px;
-  background: #101112db;
-  color: #f5f5f5;
-  pointer-events: none;
-}
+
 
 button.line-item {
   width: 100%;
@@ -1392,9 +1374,7 @@ button.line-item:hover {
   font-size: 14px;
   margin: 15px 0;
 }
-.library .screen {
-  background: #18191b;
-}
+
 body:has(.library[open]) {
   overflow: hidden;
 }
@@ -1422,6 +1402,3 @@ body:has(.library[open]) {
 .library .motion.cinema {
   z-index: 10;
 }
-
-.mini .illustration{display:none}
-.cinema .screen video{max-height:80dvh}

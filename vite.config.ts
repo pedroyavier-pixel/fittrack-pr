@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
@@ -12,6 +13,14 @@ export default defineConfig({
       output: {
         manualChunks: {
           charts: ["recharts"],
+          "three-core": [
+            fileURLToPath(
+              new URL(
+                "./node_modules/three/build/three.core.js",
+                import.meta.url,
+              ),
+            ),
+          ],
           supabase: ["@supabase/supabase-js"],
         },
       },

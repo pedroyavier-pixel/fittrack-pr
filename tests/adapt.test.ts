@@ -21,7 +21,7 @@ import { stepStatus, stepsFor } from "../src/components/Steps";
 import { rules, reviewInfo } from "../src/lib/evidence";
 import { exercises, type WorkoutDay } from "../src/data/training";
 import clips from "../src/data/motion.json";
-import credits from "../public/motion/credits.json";
+import credits from "../legacy/motion/credits.json";
 vi.mock("../src/lib/client", () => ({
   supabase: {},
   projectUrl: "https://example.invalid",

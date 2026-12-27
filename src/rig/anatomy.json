@@ -1,0 +1,965 @@
+{
+  "bench-press": {
+    "primary": [
+      "pec",
+      "peccl"
+    ],
+    "secondary": [
+      "tri",
+      "da"
+    ],
+    "equipment": "Barra libre y banco plano",
+    "detail": "Barra al pecho, pies apoyados y muñecas sobre los codos.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/33049982/"
+  },
+  "lat-pulldown": {
+    "primary": [
+      "lat"
+    ],
+    "secondary": [
+      "tm",
+      "dp",
+      "mt",
+      "lt",
+      "rh",
+      "bi",
+      "br",
+      "bra"
+    ],
+    "equipment": "Polea alta y barra ancha",
+    "detail": "Agarre prono y codos abajo, sin balancear el tronco.",
+    "source": "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form"
+  },
+  "incline-dumbbell-press": {
+    "primary": [
+      "peccl"
+    ],
+    "secondary": [
+      "pec",
+      "tri",
+      "da"
+    ],
+    "equipment": "Banco a 30° y dos mancuernas",
+    "detail": "Empuje ascendente, con menos separación al final.",
+    "source": "https://www.nasm.org/resource-center/exercise-library/two-arm-incline-dumbbell-chest-press"
+  },
+  "seated-cable-row": {
+    "primary": [
+      "lat",
+      "mt",
+      "rh"
+    ],
+    "secondary": [
+      "dp",
+      "tm",
+      "bi",
+      "br",
+      "bra"
+    ],
+    "equipment": "Polea baja y agarre paralelo",
+    "detail": "Tracción hacia el abdomen con las rodillas suaves."
+  },
+  "lateral-raises": {
+    "primary": [
+      "dm"
+    ],
+    "secondary": [
+      "ss",
+      "ut",
+      "sa"
+    ],
+    "equipment": "Dos mancuernas de pie",
+    "detail": "Apertura en el plano de la escápula con codos suaves.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7503819/"
+  },
+  "rope-triceps-pushdown": {
+    "primary": [
+      "tri"
+    ],
+    "secondary": [
+      "anc"
+    ],
+    "equipment": "Polea alta y cuerda",
+    "detail": "Extiende los codos y separa los extremos al final."
+  },
+  "dumbbell-biceps-curl": {
+    "primary": [
+      "bi",
+      "br"
+    ],
+    "secondary": [
+      "bra"
+    ],
+    "equipment": "Dos mancuernas en supinación",
+    "detail": "Flexiona los codos sin adelantar los hombros."
+  },
+  "hack-squat": {
+    "primary": [
+      "quad"
+    ],
+    "secondary": [
+      "gm",
+      "am"
+    ],
+    "equipment": "Trineo hack con respaldo",
+    "detail": "Espalda apoyada y desplazamiento guiado sobre rieles."
+  },
+  "romanian-deadlift": {
+    "primary": [
+      "ham",
+      "gm"
+    ],
+    "secondary": [
+      "am",
+      "es",
+      "lat"
+    ],
+    "equipment": "Barra libre",
+    "detail": "Bisagra de cadera con la carga cerca de las piernas.",
+    "source": "https://www.nasm.org/resource-center/exercise-library/romanian-deadlift-barbell"
+  },
+  "bulgarian-split-squat": {
+    "primary": [
+      "quad",
+      "gm"
+    ],
+    "secondary": [
+      "am",
+      "med",
+      "ham"
+    ],
+    "equipment": "Banco para el pie posterior",
+    "detail": "Pierna izquierda delante y carga principal sobre el pie delantero.",
+    "side": "L"
+  },
+  "seated-leg-curl": {
+    "primary": [
+      "ham"
+    ],
+    "secondary": [
+      "gas"
+    ],
+    "equipment": "Máquina sentada con rodillo",
+    "detail": "Flexiona la rodilla contra el apoyo posterior.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/30230042/"
+  },
+  "standing-calf-raises": {
+    "primary": [
+      "gas"
+    ],
+    "secondary": [
+      "sol"
+    ],
+    "equipment": "Máquina con hombreras y escalón",
+    "detail": "Pivota sobre el antepié sin doblar las rodillas."
+  },
+  "cable-crunch": {
+    "primary": [
+      "ra"
+    ],
+    "secondary": [
+      "oi",
+      "oe"
+    ],
+    "equipment": "Polea alta y colchoneta",
+    "detail": "De rodillas, aproxima las costillas a la pelvis."
+  },
+  "incline-bench-press": {
+    "primary": [
+      "peccl"
+    ],
+    "secondary": [
+      "pec",
+      "tri",
+      "da"
+    ],
+    "equipment": "Barra libre y banco a 30°",
+    "detail": "Barra hacia el pecho alto con las escápulas estables.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/33049982/"
+  },
+  "chest-supported-row": {
+    "primary": [
+      "lat",
+      "mt",
+      "rh"
+    ],
+    "secondary": [
+      "dp",
+      "tm",
+      "bi",
+      "br",
+      "bra"
+    ],
+    "equipment": "Banco inclinado y mancuernas",
+    "detail": "Pecho en el banco y codos hacia las costillas."
+  },
+  "push-ups": {
+    "primary": [
+      "pec",
+      "peccl"
+    ],
+    "secondary": [
+      "tri",
+      "da",
+      "sa"
+    ],
+    "equipment": "Suelo",
+    "detail": "Cuerpo alineado entre las puntas de los pies y los hombros."
+  },
+  "neutral-grip-lat-pulldown": {
+    "primary": [
+      "lat"
+    ],
+    "secondary": [
+      "tm",
+      "dp",
+      "mt",
+      "lt",
+      "rh",
+      "bi",
+      "br",
+      "bra"
+    ],
+    "equipment": "Polea alta y asa doble",
+    "detail": "Palmas enfrentadas y codos junto al tronco.",
+    "source": "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form"
+  },
+  "machine-shoulder-press": {
+    "primary": [
+      "da",
+      "dm"
+    ],
+    "secondary": [
+      "tri",
+      "sa",
+      "ut"
+    ],
+    "equipment": "Prensa de hombros con respaldo",
+    "detail": "Empuje guiado desde la altura de los hombros."
+  },
+  "rear-delt-fly": {
+    "primary": [
+      "dp"
+    ],
+    "secondary": [
+      "rh",
+      "mt",
+      "infra",
+      "tmin"
+    ],
+    "equipment": "Banco inclinado y mancuernas",
+    "detail": "Abre los brazos sin despegar el pecho."
+  },
+  "overhead-triceps-extension": {
+    "primary": [
+      "tri"
+    ],
+    "secondary": [
+      "anc",
+      "ra"
+    ],
+    "equipment": "Cuerda en polea alta",
+    "detail": "De espaldas a la polea, extiende los codos con los brazos elevados."
+  },
+  "hammer-curl": {
+    "primary": [
+      "bi",
+      "br"
+    ],
+    "secondary": [
+      "bra"
+    ],
+    "equipment": "Dos mancuernas en paralelo",
+    "detail": "Agarre neutro, sin rotar las palmas durante el recorrido.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/42426831/"
+  },
+  "leg-press": {
+    "primary": [
+      "quad"
+    ],
+    "secondary": [
+      "gm",
+      "am"
+    ],
+    "equipment": "Prensa a 45°",
+    "detail": "Las rodillas siguen a los pies y la pelvis queda apoyada.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7369968/"
+  },
+  "hip-thrust": {
+    "primary": [
+      "gm"
+    ],
+    "secondary": [
+      "ham",
+      "am",
+      "ra"
+    ],
+    "equipment": "Barra acolchada y banco",
+    "detail": "Extiende la cadera con la espalda alta apoyada."
+  },
+  "lying-leg-curl": {
+    "primary": [
+      "ham"
+    ],
+    "secondary": [
+      "gas"
+    ],
+    "equipment": "Máquina en decúbito prono",
+    "detail": "Flexiona las rodillas y conserva la pelvis sobre el banco.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/30230042/"
+  },
+  "leg-extension": {
+    "primary": [
+      "quad"
+    ],
+    "secondary": [],
+    "equipment": "Máquina con rodillo anterior",
+    "detail": "Extiende las rodillas con el eje a la altura de la articulación."
+  },
+  "seated-calf-raises": {
+    "primary": [
+      "sol"
+    ],
+    "secondary": [
+      "gas"
+    ],
+    "equipment": "Máquina de gemelos sentado",
+    "detail": "Eleva los talones con la carga sobre los muslos.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/38156065/"
+  },
+  "pallof-press": {
+    "primary": [
+      "oe",
+      "oi"
+    ],
+    "secondary": [
+      "ta",
+      "ra"
+    ],
+    "equipment": "Polea lateral de pie",
+    "detail": "Aleja las manos del pecho manteniendo el tronco al frente.",
+    "source": "https://www.nasm.org/resource-center/blog/training/best-abs-exercises"
+  },
+  "smith-squat": {
+    "primary": [
+      "quad",
+      "gm"
+    ],
+    "secondary": [
+      "am",
+      "es"
+    ],
+    "equipment": "Barra Smith y guías verticales",
+    "detail": "Desciende entre los pies manteniendo la barra en las guías."
+  },
+  "flat-dumbbell-press": {
+    "primary": [
+      "pec",
+      "peccl"
+    ],
+    "secondary": [
+      "tri",
+      "da"
+    ],
+    "equipment": "Banco plano y dos mancuernas",
+    "detail": "Empuja sobre el pecho y aproxima las mancuernas.",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/"
+  },
+  "seated-dumbbell-shoulder-press": {
+    "primary": [
+      "da",
+      "dm"
+    ],
+    "secondary": [
+      "tri",
+      "sa",
+      "ut"
+    ],
+    "equipment": "Banco con respaldo y dos mancuernas",
+    "detail": "Extiende ambos brazos sobre los hombros."
+  },
+  "seated-arnold-press": {
+    "primary": [
+      "da",
+      "dm"
+    ],
+    "secondary": [
+      "tri",
+      "sa",
+      "ut"
+    ],
+    "equipment": "Banco con respaldo y dos mancuernas",
+    "detail": "Empieza con las palmas hacia ti y gira durante el empuje."
+  },
+  "single-arm-cable-lateral-raise": {
+    "primary": [
+      "dm"
+    ],
+    "secondary": [
+      "ss",
+      "ut",
+      "sa"
+    ],
+    "equipment": "Asa en polea baja",
+    "detail": "Brazo izquierdo elevado en diagonal con el codo suave.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7503819/",
+    "side": "L"
+  },
+  "seated-dumbbell-lateral-raise": {
+    "primary": [
+      "dm"
+    ],
+    "secondary": [
+      "ss",
+      "ut",
+      "sa"
+    ],
+    "equipment": "Banco y dos mancuernas",
+    "detail": "Abre los brazos sentado con ambos pies apoyados.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7503819/"
+  },
+  "lying-dumbbell-triceps-extension": {
+    "primary": [
+      "tri"
+    ],
+    "secondary": [
+      "anc"
+    ],
+    "equipment": "Banco plano y mancuernas paralelas",
+    "detail": "Baja las manos a ambos lados de la cabeza doblando los codos."
+  },
+  "ez-bar-curl": {
+    "primary": [
+      "bi"
+    ],
+    "secondary": [
+      "br",
+      "bra"
+    ],
+    "equipment": "Barra EZ",
+    "detail": "Agarre oblicuo estable durante la flexión de codos."
+  },
+  "goblet-squat": {
+    "primary": [
+      "quad"
+    ],
+    "secondary": [
+      "gm",
+      "am"
+    ],
+    "equipment": "Una mancuerna vertical",
+    "detail": "Mantén la carga cerca del pecho durante el descenso."
+  },
+  "bodyweight-reverse-lunge": {
+    "primary": [
+      "quad",
+      "gm"
+    ],
+    "secondary": [
+      "am",
+      "med",
+      "ham"
+    ],
+    "equipment": "Peso corporal",
+    "detail": "Pie derecho atrás y regreso con el apoyo izquierdo.",
+    "side": "L"
+  },
+  "goblet-split-squat": {
+    "primary": [
+      "quad",
+      "gm"
+    ],
+    "secondary": [
+      "am",
+      "med"
+    ],
+    "equipment": "Una mancuerna al pecho",
+    "detail": "Base dividida fija con el pie izquierdo delante.",
+    "side": "L"
+  },
+  "single-leg-barbell-rdl": {
+    "primary": [
+      "ham",
+      "gm"
+    ],
+    "secondary": [
+      "med",
+      "es",
+      "am"
+    ],
+    "equipment": "Barra de técnica",
+    "detail": "Bisagra sobre la pierna izquierda con la derecha atrás.",
+    "side": "L"
+  },
+  "exercise-ball-leg-curl": {
+    "primary": [
+      "ham"
+    ],
+    "secondary": [
+      "gm",
+      "gas"
+    ],
+    "equipment": "Pelota de ejercicio",
+    "detail": "Rueda la pelota hacia la pelvis con los talones.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/30230042/"
+  },
+  "standing-single-leg-dumbbell-calf-raise": {
+    "primary": [
+      "gas"
+    ],
+    "secondary": [
+      "sol"
+    ],
+    "equipment": "Escalón, apoyo y mancuerna",
+    "detail": "Apoyo izquierdo en antepié y mano derecha en el soporte.",
+    "side": "L"
+  },
+  "leg-press-calf-raise": {
+    "primary": [
+      "gas"
+    ],
+    "secondary": [
+      "sol"
+    ],
+    "equipment": "Prensa inclinada",
+    "detail": "Mueve la plataforma desde el tobillo con las rodillas estables."
+  },
+  "seated-dumbbell-calf-raise": {
+    "primary": [
+      "sol"
+    ],
+    "secondary": [
+      "gas"
+    ],
+    "equipment": "Asiento y dos mancuernas",
+    "detail": "Talones arriba con las cargas sobre los muslos.",
+    "source": "https://www.physioprint.org/en/exercise/seated-calf-raise-with-dumbbell"
+  },
+  "single-leg-seated-dumbbell-calf-raise": {
+    "primary": [
+      "sol"
+    ],
+    "secondary": [
+      "gas"
+    ],
+    "equipment": "Asiento y una mancuerna",
+    "detail": "Talón izquierdo arriba con carga sobre ese muslo.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/38156065/",
+    "side": "L"
+  },
+  "weighted-crunch": {
+    "primary": [
+      "ra"
+    ],
+    "secondary": [
+      "oi",
+      "oe"
+    ],
+    "equipment": "Colchoneta y disco",
+    "detail": "Eleva los hombros con el disco junto al pecho."
+  },
+  "standing-cable-crunch": {
+    "primary": [
+      "ra"
+    ],
+    "secondary": [
+      "oi",
+      "oe"
+    ],
+    "equipment": "Cuerda en polea alta",
+    "detail": "Flexión de tronco de pie con cadera estable."
+  },
+  "machine-reverse-fly": {
+    "primary": [
+      "dp"
+    ],
+    "secondary": [
+      "rh",
+      "mt",
+      "infra"
+    ],
+    "equipment": "Máquina de apertura inversa",
+    "detail": "Pecho apoyado y apertura horizontal de los brazos."
+  },
+  "standing-cable-reverse-fly": {
+    "primary": [
+      "dp"
+    ],
+    "secondary": [
+      "rh",
+      "mt",
+      "infra"
+    ],
+    "equipment": "Dos poleas a altura de hombros",
+    "detail": "Cruza los cables y abre sin extender los codos del todo."
+  },
+  "single-leg-glute-bridge": {
+    "primary": [
+      "gm"
+    ],
+    "secondary": [
+      "ham",
+      "med"
+    ],
+    "equipment": "Colchoneta",
+    "detail": "Pie izquierdo apoyado, pierna derecha elevada y pelvis nivelada.",
+    "side": "L"
+  },
+  "half-kneeling-pallof-press": {
+    "primary": [
+      "oe",
+      "oi"
+    ],
+    "secondary": [
+      "ta",
+      "ra"
+    ],
+    "equipment": "Polea lateral y colchoneta",
+    "detail": "Rodilla derecha apoyada y pie izquierdo delante.",
+    "source": "https://www.nasm.org/resource-center/blog/training/best-abs-exercises"
+  },
+  "half-kneeling-adductor-pallof-press": {
+    "primary": [
+      "oe",
+      "oi"
+    ],
+    "secondary": [
+      "ta",
+      "ra"
+    ],
+    "equipment": "Polea lateral y colchoneta",
+    "detail": "Pierna izquierda extendida hacia el lado con la otra rodilla apoyada.",
+    "source": "https://www.nasm.org/resource-center/blog/training/best-abs-exercises"
+  },
+  "single-leg-machine-extension": {
+    "primary": [
+      "quad"
+    ],
+    "secondary": [],
+    "equipment": "Máquina con rodillo anterior",
+    "detail": "Extiende solo la rodilla izquierda contra el rodillo.",
+    "side": "L"
+  },
+  "supported-sissy-squat": {
+    "primary": [
+      "quad"
+    ],
+    "secondary": [
+      "gas",
+      "gm"
+    ],
+    "equipment": "Soporte fijo",
+    "detail": "Deja avanzar las rodillas con tronco y muslos alineados."
+  },
+  "machine-assisted-pull-up": {
+    "primary": [
+      "lat"
+    ],
+    "secondary": [
+      "tm",
+      "dp",
+      "mt",
+      "lt",
+      "rh",
+      "bi",
+      "br",
+      "bra"
+    ],
+    "equipment": "Máquina con plataforma de asistencia",
+    "detail": "Sube con las rodillas en el soporte y las manos fijas.",
+    "source": "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form"
+  },
+  "chair-squat": {
+    "primary": [
+      "quad"
+    ],
+    "secondary": [
+      "gm",
+      "am"
+    ],
+    "equipment": "Silla firme",
+    "detail": "Lleva las caderas hacia atrás hasta el asiento y vuelve a levantarte.",
+    "source": "https://www.nhs.uk/live-well/exercise/strength-exercises/"
+  },
+  "glute-bridge": {
+    "primary": [
+      "gm"
+    ],
+    "secondary": [
+      "ham",
+      "am"
+    ],
+    "equipment": "Colchoneta",
+    "detail": "Pies apoyados y extensión de cadera sin arquear la espalda."
+  },
+  "wall-push-up": {
+    "primary": [
+      "pec",
+      "peccl"
+    ],
+    "secondary": [
+      "tri",
+      "da",
+      "sa"
+    ],
+    "equipment": "Pared",
+    "detail": "Acerca el pecho con las manos fijas y el cuerpo alineado."
+  },
+  "dumbbell-row": {
+    "primary": [
+      "lat",
+      "mt",
+      "rh"
+    ],
+    "secondary": [
+      "dp",
+      "tm",
+      "bi",
+      "br",
+      "bra"
+    ],
+    "equipment": "Una mancuerna y apoyo firme",
+    "detail": "Apoya la mano derecha y lleva el codo izquierdo atrás.",
+    "source": "https://www.puregym.com/exercises/back/rows/single-arm-dumbbell-row/",
+    "side": "L"
+  },
+  "dumbbell-rdl": {
+    "primary": [
+      "ham",
+      "gm"
+    ],
+    "secondary": [
+      "am",
+      "es"
+    ],
+    "equipment": "Dos mancuernas",
+    "detail": "Bisagra con las cargas junto a los muslos y rodillas suaves."
+  },
+  "beach_tennis": {
+    "primary": [
+      "da",
+      "pec",
+      "ext"
+    ],
+    "secondary": [
+      "tri",
+      "oe",
+      "gas",
+      "flex"
+    ],
+    "equipment": "Volea de derecha · pala y pelota",
+    "detail": "Da un paso corto y presenta la pala frente al cuerpo.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/10378912/",
+    "cardio": true,
+    "side": "L"
+  },
+  "walk": {
+    "primary": [
+      "gm",
+      "quad",
+      "gas",
+      "sol"
+    ],
+    "secondary": [
+      "ham",
+      "tib",
+      "hip"
+    ],
+    "equipment": "Marcha en llano",
+    "detail": "Alterna los apoyos y deja oscilar los brazos.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/25096545/",
+    "cardio": true
+  },
+  "run": {
+    "primary": [
+      "gm",
+      "quad",
+      "ham",
+      "gas",
+      "sol"
+    ],
+    "secondary": [
+      "hip",
+      "tib"
+    ],
+    "equipment": "Trote en llano",
+    "detail": "Alterna apoyo e impulso con una breve fase de vuelo.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/25096545/",
+    "cardio": true
+  },
+  "walk_run": {
+    "primary": [
+      "quad",
+      "gm",
+      "ham",
+      "gas",
+      "sol"
+    ],
+    "secondary": [
+      "tib",
+      "hip"
+    ],
+    "equipment": "Transición de marcha a trote",
+    "detail": "Observa el cambio en la cadencia y en el apoyo.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/25096545/",
+    "cardio": true
+  },
+  "cycle": {
+    "primary": [
+      "quad",
+      "gm"
+    ],
+    "secondary": [
+      "ham",
+      "gas",
+      "sol",
+      "hip"
+    ],
+    "equipment": "Bicicleta estática",
+    "detail": "Pedaleo circular con las manos en el manillar.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/27104052/",
+    "cardio": true
+  },
+  "elliptical": {
+    "primary": [
+      "quad",
+      "gm"
+    ],
+    "secondary": [
+      "ham",
+      "gas",
+      "sol",
+      "da"
+    ],
+    "equipment": "Elíptica con brazos móviles",
+    "detail": "Alterna el empuje de los brazos con las plataformas.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/27104052/",
+    "cardio": true
+  },
+  "row": {
+    "primary": [
+      "quad",
+      "gm",
+      "lat"
+    ],
+    "secondary": [
+      "ham",
+      "mt",
+      "rh",
+      "bi",
+      "es"
+    ],
+    "equipment": "Ergómetro de remo",
+    "detail": "Impulsa con las piernas, abre el tronco y termina con los brazos.",
+    "source": "https://www.concept2.com/training/articles/rowing-muscles-used",
+    "cardio": true
+  },
+  "swim": {
+    "primary": [
+      "lat",
+      "pec",
+      "tri"
+    ],
+    "secondary": [
+      "da",
+      "dp",
+      "quad",
+      "hip"
+    ],
+    "equipment": "Crol en piscina",
+    "detail": "Alterna la tracción y la recuperación con batido de piernas.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3438875/",
+    "cardio": true
+  },
+  "stairs": {
+    "primary": [
+      "gm",
+      "quad"
+    ],
+    "secondary": [
+      "ham",
+      "gas",
+      "sol"
+    ],
+    "equipment": "Escaladora de peldaños",
+    "detail": "Transfiere el peso al siguiente peldaño con apoyo alterno.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/25498364/",
+    "cardio": true
+  },
+  "dance": {
+    "primary": [
+      "med",
+      "gm",
+      "quad"
+    ],
+    "secondary": [
+      "am",
+      "gas",
+      "sol"
+    ],
+    "equipment": "Paso lateral de baile",
+    "detail": "Cambia el apoyo de lado con una suave flexión de rodillas.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6333220/",
+    "cardio": true
+  },
+  "rope": {
+    "primary": [
+      "gas",
+      "sol"
+    ],
+    "secondary": [
+      "quad",
+      "gm",
+      "flex"
+    ],
+    "equipment": "Cuica con salto bilateral",
+    "detail": "Gira desde las muñecas y haz saltos bajos con ambos pies.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12656257/",
+    "cardio": true
+  },
+  "hike": {
+    "primary": [
+      "gm",
+      "quad",
+      "ham"
+    ],
+    "secondary": [
+      "gas",
+      "sol",
+      "tib"
+    ],
+    "equipment": "Marcha en pendiente",
+    "detail": "Inclina ligeramente el cuerpo en la subida y alterna los apoyos.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/27264405/",
+    "cardio": true
+  },
+  "adaptive": {
+    "primary": [
+      "da",
+      "bi",
+      "tri"
+    ],
+    "secondary": [
+      "pec",
+      "dp"
+    ],
+    "equipment": "Ejemplo sentado · ergómetro de brazos",
+    "detail": "La modalidad y los apoyos requieren adaptación individual.",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/17337211/",
+    "cardio": true
+  },
+  "mobility": {
+    "primary": [
+      "es",
+      "ra"
+    ],
+    "secondary": [
+      "oe",
+      "mult"
+    ],
+    "cardio": true,
+    "equipment": "Gato en cuadrupedia · colchoneta",
+    "detail": "Alterna el redondeo de la espalda y el regreso a una posición cómoda, sin mover los apoyos.",
+    "source": "https://www.mayoclinic.org/img-20076259"
+  }
+}

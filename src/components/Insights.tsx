@@ -1,3 +1,4 @@
+import { comparable } from "../lib/homeProgress";
 import { useState } from "react";
 import { type FitStore, type Row } from "../lib/store";
 import { profile, exerciseLibrary } from "../lib/model";
@@ -314,52 +315,7 @@ export function Preferences({ store }: { store: FitStore }) {
     </>
   );
 }
-export function comparable(rows: Row[]) {
-  const groups = new Map<string, Map<string, number>>();
-  for (const r of rows) {
-    const d = r.data;
-    if (
-      !d.completed ||
-      !d.exerciseId ||
-      !d.loadBasis ||
-      !Number.isFinite(d.enteredWeightLb) ||
-      !d.reps ||
-      !r.local_date ||
-      (machine(d.exerciseId) && !d.equipment)
-    )
-      continue;
-    const key = JSON.stringify([
-      d.exerciseId,
-      d.equipment,
-      d.loadBasis,
-      d.barWeightLb,
-      d.enteredWeightLb,
-      d.bodyweightMode,
-    ]);
-    const byDay = groups.get(key) || new Map();
-    byDay.set(
-      r.local_date,
-      Math.max(byDay.get(r.local_date) || 0, Number(d.reps)),
-    );
-    groups.set(key, byDay);
-  }
-  return [...groups]
-    .filter(([, g]) => g.size >= 2)
-    .map(([key, g]) => {
-      const entries = [...g].sort(([a], [b]) => a.localeCompare(b));
-      const [id, device, basis, , load] = JSON.parse(key);
-      return {
-        id,
-        device,
-        basis,
-        load,
-        first: entries.at(-2)![1],
-        last: entries.at(-1)![1],
-        date: entries.at(-1)![0],
-      };
-    })
-    .sort((a, b) => b.date.localeCompare(a.date));
-}
+export { comparable } from "../lib/homeProgress";
 export function propose(answers: string[]) {
   if (answers[1] === "Sí")
     return {

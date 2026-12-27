@@ -1,3 +1,6 @@
+import { HomeProgress } from "./HomeProgress";
+import { Box } from "lucide-react";
+import { poster } from "../rig/assets";
 import { rules } from "../lib/evidence";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -95,6 +98,7 @@ export function Today({
   const work = prepare(store, plan, minutes, light);
   const strength = !blocked && (!!latest || plan.type === "strength");
   const exs: typeof work.exercises = current?.exercises || work.exercises;
+  const highlight = strength && exs[0] && poster(exs[0].id);
   const block = current?.plan?.conditioning || work.plan.conditioning;
   const title = blocked ? "Registro manual" : current?.title || plan.title;
   const [main, detail] = title.split(" · ");
@@ -211,15 +215,28 @@ export function Today({
       </div>
       <div className="home-main">
         <section
-          className="hero"
+          className={"hero" + (highlight ? " art" : "")}
           style={{
-            backgroundImage:
-              'url("' +
-              import.meta.env.BASE_URL +
-              (strength ? "strength" : "outdoors") +
-              '.jpg")',
+            backgroundImage: highlight
+              ? undefined
+              : 'url("' +
+                import.meta.env.BASE_URL +
+                (strength ? "strength" : "outdoors") +
+                '.jpg")',
           }}
         >
+          {highlight && (
+            <>
+              <img className="hero-figure" src={highlight} alt="" />
+              <button
+                className="hero-open"
+                aria-label={"Ver en 3D · " + label(exs[0])}
+                onClick={() => setLibrary({ exercise: exs[0] })}
+              >
+                <Box size={22} />
+              </button>
+            </>
+          )}
           <div className="hero-shade" />
           <span className="hero-tag">
             <i />
@@ -436,6 +453,15 @@ export function Today({
         )}
       </div>
       <div className="home-side">
+        {!training && (
+          <HomeProgress
+            key={date}
+            store={store}
+            date={date}
+            target={target}
+            open={() => go("progress")}
+          />
+        )}
         <div className="section-head">
           <h2>Tu semana</h2>
           <button onClick={() => go("progress")}>
