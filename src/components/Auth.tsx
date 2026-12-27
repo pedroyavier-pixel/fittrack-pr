@@ -60,12 +60,12 @@ export default function Auth() {
     <main className="auth-page">
       <header className="auth-minimal-brand">
         <h1>FITTRACK</h1>
-        <p>NO EXCUSES. JUST DO IT!</p>
+        <p>Tu entrenamiento y progreso</p>
       </header>
       <div className="auth-minimal-layout">
         <section className="auth-card card" aria-label="Acceso a FitTrack">
           <div className="segmented">
-            <button
+            <button className={mode==="login"?"active":""}
               onClick={() => {
                 setMode("login");
                 setMsg("");
@@ -73,7 +73,7 @@ export default function Auth() {
             >
               Entrar
             </button>
-            <button
+            <button className={mode==="signup"?"active":""}
               onClick={() => {
                 setMode("signup");
                 setMsg("");

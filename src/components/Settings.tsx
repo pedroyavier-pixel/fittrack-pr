@@ -1,3 +1,8 @@
+import {PrivateWeek} from "./PrivateWeek"
+import {Steps} from './Steps'
+import {Preferences} from './Insights'
+import {prDate} from '../lib/time'
+import {patchProfile} from '../lib/session'
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -140,7 +145,7 @@ export function Settings({
         "user_profiles",
         {
           ...current?.data,
-          ...p,
+          startDate:p.startDate,
           name: p.name.trim(),
           initialWeightLb:
             p.initialWeightLb === null || p.initialWeightLb === ""
@@ -381,8 +386,8 @@ export function Settings({
       <div className="section-title">
         <div>
           <p className="eyebrow">A TU MEDIDA</p>
-          <h1>Ajustes</h1>
-          <p className="muted">Tu programa, tus porciones y tus referencias.</p>
+          <h1>Perfil</h1>
+          <p className="muted">{p.name}</p>
         </div>
         <button type="button" className="btn ghost" onClick={onClose}>
           <ArrowLeft size={17} />
@@ -421,6 +426,29 @@ export function Settings({
           {message}
         </p>
       )}
+      {tab==="profile"&&<>
+        <Preferences key={String(!!profile(store).weekBackup)} store={store}/>
+        <PrivateWeek store={store} done={()=>selectDay(day)}/>
+        <details className="review-card" id="connections"><summary>Conexiones · Salud y avisos</summary>
+        <Steps store={store} settings date={prDate()}/>
+        <PushSettings store={store}/>
+        </details>
+        <details className="review-card"><summary>Foto y visualización</summary>
+        <p>La foto opcional se guarda en tu perfil privado. Usa un archivo JPEG o PNG.</p>
+        <input type="file" aria-label="Foto del perfil" accept="image/jpeg,image/png" onChange={async ev=>{
+         const file=ev.target.files?.[0];if(!file)return
+         try{if(file.size>10485760||!['image/jpeg','image/png'].includes(file.type))throw Error()
+         const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas')
+         canvas.width=canvas.height=160
+         const size=Math.min(bitmap.width,bitmap.height)
+         canvas.getContext('2d')!.drawImage(bitmap,(bitmap.width-size)/2,(bitmap.height-size)/2,size,size,0,0,160,160)
+         bitmap.close();patchProfile(store,{avatar:canvas.toDataURL('image/jpeg',.8)});setMessage("Foto guardada.")
+         }catch{setError("Selecciona un JPEG o PNG menor de 10 MB.")}
+        }}/>
+        {profile(store).avatar&&<button className="text-btn" onClick={()=>patchProfile(store,{avatar:null})}>Quitar foto</button>}
+        <label className="check-row"><input type="checkbox" checked={!!profile(store).hideEnergy} onChange={ev=>patchProfile(store,{hideEnergy:ev.target.checked})}/>Registrar comidas sin mostrar calorías</label>
+        </details>
+      </>}
       {tab === "profile" && (
         <section className="card stack">
           <h2>Tu guía personal</h2>
@@ -440,7 +468,7 @@ export function Settings({
           <GuideInformation />
         </section>
       )}
-      {tab === "profile" && <PushSettings userId={store.userId} />}
+
       {tab === "profile" && (
         <form className="stack" onSubmit={saveProfile}>
           <div className="card stack">

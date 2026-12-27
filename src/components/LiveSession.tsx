@@ -1,3 +1,4 @@
+import { rules } from "../lib/evidence";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -22,6 +23,7 @@ import {
   type LoadBasis,
 } from "../lib/loads";
 import {
+  sessionGear,
   lastSets,
   optionsFor,
   progression,
@@ -70,7 +72,9 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
   );
   const left = Math.max(
     0,
-    Math.ceil(((d.restUntil || 0) - (d.pausedAt || now)) / 1000),
+    Math.ceil(
+      ((d.restUntil || 0) - (d.pausedAt || Math.max(now, Date.now()))) / 1000,
+    ),
   );
   const lib = exerciseLibrary(store),
     prefs = profile(store).trainingPrefs;
@@ -203,8 +207,8 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
     activeRows
       .filter((r) => r.data.completed)
       .sort((a, b) => b.data.setNumber - a.data.setNumber)[0]?.data || last;
-  const alternatives = optionsFor(e, lib, prefs?.gear).filter(
-    (x) => !all.some((a) => a.id === x.id),
+  const alternatives = optionsFor(e, lib, sessionGear(store)).filter(
+    (x) => !prefs?.avoid?.includes(x.id) && !all.some((a) => a.id === x.id),
   );
   const basis: LoadBasis = e.bodyweight
     ? "total"
@@ -218,7 +222,10 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
     basis === (prior.loadBasis || "total") &&
     device === (prior.equipment || "") &&
     (basis !== "bar_sides" || bar === display(prior.barWeightLb));
-  const suggested = progression(e, latest, basis, device, d.returning);
+  const suggested =
+    basis === "bar_sides" && bar !== display(last?.barWeightLb)
+      ? undefined
+      : progression(e, latest, basis, device, d.returning);
   const configure = (patch: Record<string, unknown>) =>
     change({
       config: { ...d.config, [e.id]: { basis, device, bar, ...patch } },
@@ -342,14 +349,23 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
         ) {
           const field = ev.target;
           setEditing(true);
-          setTimeout(() => field.scrollIntoView({ block: "center" }), 250);
+          setTimeout(() => {
+            if (document.activeElement === field)
+              field.scrollIntoView({ block: "center" });
+          }, 250);
         }
       }}
-      onBlur={() => setEditing(false)}
+      onBlur={() => {
+        // Keep controls still between pointerdown, focus transfer and click.
+        setTimeout(() => {
+          if (!document.activeElement?.matches(".live input,.live textarea"))
+            setEditing(false);
+        }, 240);
+      }}
     >
       {top}
       {warning}
-      <Movement key={e.id} exercise={e} paused={paused} />
+      <Movement key={e.id} exercise={e} paused={paused || editing} />
       <div className="live-name">
         <div>
           <p>
@@ -393,7 +409,10 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
                 <p>
                   Alcanzaste el máximo de repeticiones en todas las series, con
                   buena técnica y dos o más en reserva. Si el equipo lo permite,
-                  prueba el incremento más pequeño. Puedes mantener tu marca.
+                  prueba el incremento más pequeño. Puedes mantener tu marca.{" "}
+                  <a href={rules.load.source} target="_blank" rel="noreferrer">
+                    Regla práctica · carga ↗
+                  </a>
                 </p>
                 <button
                   className="text-btn"
@@ -502,7 +521,10 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
                       " serie " +
                       i
                     }
-                    onClick={() => record(i, saved)}
+                    onClick={() => {
+                      record(i, saved);
+                      setEditing(false);
+                    }}
                   >
                     {done && !dirty ? <Undo2 size={19} /> : <Check size={24} />}
                   </button>
@@ -598,7 +620,7 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
                 aria-current={i === index ? "step" : undefined}
                 key={x.id}
                 onClick={() => select(i)}
-                aria-label={label(x)}
+                aria-label={i + 1 + " · " + label(x)}
               >
                 <Thumb e={x} />
                 <b>{i + 1}</b>

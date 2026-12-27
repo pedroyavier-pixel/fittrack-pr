@@ -35,6 +35,7 @@ export function NutritionBars({
 }) {
   const n = sumNutrition(store.list("food_logs", date));
   const g = goals(store);
+  if(store.list("user_profiles")[0]?.data.hideEnergy)return <section className="card"><h3>Registro de comidas</h3><p>{store.list("food_logs",date).length} ingredientes consumidos · Sin conteo visible</p></section>
   if (g.trackingEnabled === false)
     return (
       <section className="card nutrition-panel">
@@ -248,7 +249,7 @@ export function CoffeeCard({ store, date }: { store: FitStore; date: string }) {
         <Plus size={16} />
       </button>
       <span className="coffee-info">
-        {Math.round(total)} kcal por taza
+        <span className="energy">{Math.round(total)} kcal por taza</span>
         {cups > 0
           ? ` · ${cups} ${cups === 1 ? "registrado" : "registrados"}`
           : ""}
@@ -296,7 +297,7 @@ function PlannedItem({
           {food.state} · plan {item.amount} {food.unit}
         </span>
         <small>
-          {Math.round(n.kcal)} kcal · P {Math.round(n.protein)} g
+          <span className="energy">{Math.round(n.kcal)} kcal · P {Math.round(n.protein)} g</span>
           {logged ? " · registrado" : ""}
         </small>
       </div>
@@ -356,7 +357,7 @@ export function Meals({
   const lib = foodLibrary(store);
   const configured=!!(store.list("user_profiles")[0]?.data.personalization || store.list("user_profiles")[0]?.data.nutritionPreferences);
   const permitted=safeNutritionFilterFor(store);
-  const originalMeals = menuFor(store, weekday(date)) as {name:string;items:MealItem[]}[];
+  const originalMeals = (store.list("user_profiles")[0]?.data.manualOnly?[]:menuFor(store, weekday(date))) as {name:string;items:MealItem[]}[];
   const meals=originalMeals.map(meal=>({...meal,items:meal.items.filter(item=>lib.some(food=>food.id===item.foodId)&&(!configured||permitted(item.foodId)))}));
   const hiddenIngredients=originalMeals.reduce((sum,meal)=>sum+meal.items.length,0)-meals.reduce((sum,meal)=>sum+meal.items.length,0);
   const planTotal = meals.reduce(
@@ -390,16 +391,15 @@ export function Meals({
   }
   return (
     <div className="stack">
+      {!preview&&<UsualMeal key={date} store={store} date={date}/>}
       <div className="section-title">
         <div>
           <span className="eyebrow">ALIMENTACIÓN FLEXIBLE</span>
           <h2>
-            {preview ? "Lo que puedes comer hoy" : "Comidas, a tu medida."}
+            {preview ? "Lo que puedes comer hoy" : "Plan del día"}
           </h2>
         </div>
-        <span className="badge">
-          Plan · {Math.round(planTotal).toLocaleString("es-PR")} kcal
-        </span>
+        {meals.length>0&&<span className="badge energy">Plan · {Math.round(planTotal).toLocaleString("es-PR")} kcal</span>}
       </div>
       {!preview && (
         <div className="tabs">
@@ -462,7 +462,7 @@ export function Meals({
                       <span className="meal-number">0{mi + 1}</span>
                       <h3>{meal.name}</h3>
                     </div>
-                    <span className="muted">{Math.round(kc)} kcal</span>
+                    <span className="muted"><span className="energy">{Math.round(kc)} kcal</span></span>
                   </div>
                   {preview ? (
                     <>
@@ -616,7 +616,7 @@ function QuickAdd({ store, date }: { store: FitStore; date: string }) {
           </select>
         </label>
         <button className="btn primary" type="submit">
-          Registrar · {Math.round(nutrients(f, amount).kcal)} kcal
+          Registrar<span className="energy"> · {Math.round(nutrients(f, amount).kcal)} kcal</span>
         </button>
       </form>
       {draftDate && draftDate !== date && (
@@ -649,7 +649,7 @@ export function Consumed({ store, date }: { store: FitStore; date: string }) {
               <strong>{r.data.name}</strong>
               <span>
                 {r.data.meal} · {r.data.amount} {r.data.unit} ·{" "}
-                {Math.round(r.data.kcal)} kcal
+                <span className="energy">{Math.round(r.data.kcal)} kcal</span>
               </span>
             </div>
             <button
@@ -750,7 +750,7 @@ function FoodLibrary({ store }: { store: FitStore }) {
               </div>
               <p className="muted small">{f.state}</p>
               <p>
-                <b>{f.kcal.toFixed(1)} kcal</b> / 100 {f.unit}
+                <span className="energy"><b>{f.kcal.toFixed(1)} kcal</b> / 100 {f.unit}</span>
               </p>
               <p className="muted small">
                 P {f.protein.toFixed(1)} · C {f.carbs.toFixed(1)} · G{" "}
@@ -1024,7 +1024,7 @@ function Recipes({ store, date }: { store: FitStore; date: string }) {
                   .join(" · ")}
               </p>
               <p>
-                <b>{Math.round((total * serving) / 100)} kcal</b> · porción{" "}
+                <span className="energy"><b>{Math.round((total * serving) / 100)} kcal</b> · porción</span>{" "}
                 {serving}%
               </p>
               <button
@@ -1079,7 +1079,7 @@ function Recipes({ store, date }: { store: FitStore; date: string }) {
               <strong>{r.data.name}</strong>
               <span>
                 {r.local_date} · {r.data.amount} {r.data.unit} ·{" "}
-                {Math.round(r.data.kcal)} kcal
+                <span className="energy">{Math.round(r.data.kcal)} kcal</span>
               </span>
             </div>
             <button
@@ -1105,4 +1105,36 @@ function Recipes({ store, date }: { store: FitStore; date: string }) {
       )}
     </div>
   );
+}
+
+function UsualMeal({store,date}:{store:FitStore,date:string}){
+ const allowed=safeNutritionFilterFor(store),lib=foodLibrary(store)
+ const groups=new Map<string,Row[]>()
+ const [meal,setMeal]=useState<string>(''),[portion,setPortion]=useState<Record<string,string>>({}),[msg,message]=useState('')
+ for(const row of store.list('food_logs').filter(r=>r.local_date!<date).sort((a,b)=>b.local_date!.localeCompare(a.local_date!))){
+  const id=row.local_date+' · '+row.data.meal
+  if(!groups.has(id))groups.set(id,[])
+  groups.get(id)!.push(row)
+ }
+ const choices=[...groups].filter(([,rows])=>rows.every(r=>allowed(r.data.foodId)&&lib.some(f=>f.id===r.data.foodId)))
+ if(!choices.length)return null
+ const key=meal||choices[0][0]
+ const items=choices.find(([name])=>name===key)?.[1]||[]
+ const saved=store.list('food_logs',date).some(r=>r.data.repeatedFrom===key)
+ function repeat(){
+  try{
+   store.transaction(()=>{for(const r of items){
+    const f=lib.find(f=>f.id===r.data.foodId)!
+    const amount=Number(portion[r.id]??r.data.amount)
+    if(amount===0&&portion[r.id]==='0')continue
+    logFood(store,f,amount,r.data.meal,date,{repeatedFrom:key},seedId(store.userId,date+':repeat:'+r.id))
+   }})
+   message('Guardado en consumidos.')
+  }catch{message('Revisa las cantidades. No se añadió la comida.')}
+ }
+ return <details className="review-card"><summary>Repetir una comida</summary><div className="stack">
+ <label className="field">Comida anterior<select value={key} onChange={e=>{setMeal(e.target.value);setPortion({});message('')}}>{choices.map(([id])=><option key={id}>{id}</option>)}</select></label>
+ {items.map(r=>{const f=lib.find(f=>f.id===r.data.foodId)!;return <label key={r.id} className="bar-weight"><span>{f.name} ({f.unit})<small>{f.source||'Catálogo personal'} · estimación</small></span><input type="number" inputMode="decimal" min="0" step="any" value={portion[r.id]??r.data.amount} onChange={e=>setPortion({...portion,[r.id]:e.target.value})}/></label>})}
+ <p>Confirma lo consumido. Usa 0 para omitir un ingrediente.</p>
+ <button className="btn primary" disabled={!items.some(r=>Number(portion[r.id]??r.data.amount)>0)||saved} onClick={repeat}>{saved?'Ya registrada':'Confirmar porciones'}</button><p role="status">{msg}</p></div></details>
 }

@@ -1,3 +1,4 @@
+import {Insights} from "./Insights"
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Camera,
@@ -113,7 +114,7 @@ export function Progress({
     .join("|");
   useEffect(() => {
     let cancelled = false;
-    const entries = records.filter((r) => r.data.photoPath);
+    const entries = records.filter((r) => String(r.data.photoPath||"").startsWith(store.userId+"/"));
     const refresh = () => {
       void Promise.all(
         entries.map(async (row) => {
@@ -198,6 +199,7 @@ export function Progress({
           throw new Error(
             "La foto necesita conexión. Puedes quitarla y guardar la medición ahora.",
           );
+        if(import.meta.env.MODE==="demo")throw Error("Las fotos de progreso requieren una cuenta privada.");
         if (file.size > 10 * 1024 * 1024)
           throw new Error("La foto debe pesar menos de 10 MB.");
         if (
@@ -254,13 +256,7 @@ export function Progress({
   }
   return (
     <div className="stack">
-      <div className="section-title">
-        <div>
-          <p className="eyebrow">TU EVOLUCIÓN</p>
-          <h1>Mi progreso</h1>
-        </div>
-        <Scale size={25} aria-hidden="true" />
-      </div>
+      <Insights key={date} store={store} date={date} unit={unit}/>
       <div className="grid2">
         <div className="card">
           <span className="muted">Peso inicial</span>

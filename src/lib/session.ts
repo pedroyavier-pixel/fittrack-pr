@@ -1,3 +1,4 @@
+import { cardioActivities } from "../data/conditioning";
 import type { Exercise, WorkoutDay } from "../data/training";
 import { exerciseVariants } from "../data/exerciseVariants";
 import { exerciseLibrary, planFor, profile } from "./model";
@@ -43,7 +44,50 @@ export function patchProfile(
 export function planOn(s: FitStore, date: string): WorkoutDay {
   const p = profile(s);
   const day = p.moves?.[date] ?? weekday(date);
-  return planFor(s, day);
+  const prefs = p.trainingPrefs || {};
+  let plan = planFor(s, day);
+  if (prefs.rotate && plan.type === "strength") {
+    const cycle = targetDays(s);
+    const last = s
+      .list("workout_sessions")
+      .filter(
+        (r) =>
+          complete(r) &&
+          r.local_date! < date &&
+          (!prefs.cycleFrom || r.local_date! >= prefs.cycleFrom) &&
+          cycle.includes(r.data.plan?.day),
+      )
+      .sort((a, b) => b.local_date!.localeCompare(a.local_date!))[0];
+    if (last)
+      plan = planFor(
+        s,
+        cycle[(cycle.indexOf(last.data.plan.day) + 1) % cycle.length],
+      );
+  }
+  const low =
+    prefs.impact === "Sin saltos" ||
+    p.personalization?.impactTolerance === "low";
+  const cardio = plan.cardio?.filter(
+    (c) =>
+      (!low ||
+        cardioActivities.find((a) => a.id === c.kind)?.impact === "low") &&
+      (c.kind !== "swim" || prefs.swim) &&
+      (c.kind !== "beach_tennis" || prefs.company),
+  );
+  if (prefs.alarm || p.guideBlocked)
+    return {
+      day,
+      type: "rest",
+      title: "Sin recomendación",
+      exerciseIds: [],
+      walkMinutes: 0,
+    };
+  return {
+    ...plan,
+    cardio,
+    ...(low ? { rope: undefined } : {}),
+    ...(prefs.priority === "Movilidad" ? { mobilityMinutes: 5 } : {}),
+  };
 }
 export function moveDay(s: FitStore, from: string, to: string) {
   if (from === to) return;
@@ -63,12 +107,20 @@ export function moveDay(s: FitStore, from: string, to: string) {
   });
 }
 export const targetDays = (s: FitStore) =>
-  [1, 2, 3, 4, 5, 6, 0].filter((d) => planFor(s, d).type === "strength");
+  profile(s).guideBlocked || profile(s).trainingPrefs?.alarm
+    ? []
+    : [1, 2, 3, 4, 5, 6, 0].filter((d) => planFor(s, d).type === "strength");
 export const machine = (id: string) =>
-  /smith|machine|cable|seated-leg|lying-leg|leg-press|leg-extension|pulldown|hack-squat|rope-triceps|pallof|seated-calf/.test(
+  /smith|machine|cable|seated-leg|standing-calf|lying-leg|leg-press|leg-extension|pulldown|hack-squat|rope-triceps|pallof|seated-calf/.test(
     id,
   );
 export function gear(e: Exercise): string[] {
+  if (e.id === "leg-press") return ["leg-press-machine"];
+  if (e.id === "machine-reverse-fly") return ["reverse-fly-machine"];
+  if (e.id === "leg-extension") return ["leg-extension-machine"];
+  if (e.id === "bulgarian-split-squat") return ["bench"];
+  if (e.id === "rear-delt-fly") return ["bench", "dumbbell"];
+  if (e.id === "dumbbell-row") return ["dumbbell", "stable-support"];
   if (e.equipment) return e.equipment;
   if (e.bodyweight)
     return e.id === "chair-squat"
@@ -85,13 +137,38 @@ export function gear(e: Exercise): string[] {
     ? ["dumbbell", "bench"]
     : ["dumbbell"];
 }
+export function sessionGear(s: FitStore): string[] | undefined {
+  const p = profile(s),
+    prefs = p.trainingPrefs || {};
+  if (Array.isArray(prefs.gear)) return prefs.gear;
+  if (["Parque", "Cancha", "Piscina"].includes(prefs.place)) return [];
+  const equipment = p.personalization?.equipment;
+  if (
+    prefs.place === "Casa" ||
+    (!prefs.place && ["bodyweight", "dumbbells"].includes(equipment))
+  ) {
+    return [
+      "chair",
+      "wall",
+      "stable-support",
+      ...(equipment === "dumbbells" ? ["dumbbell"] : []),
+    ];
+  }
+}
 export function available(e: Exercise, items?: string[]) {
   return (
-    !items || gear(e).every((k) => k === "bodyweight" || items.includes(k))
+    !items ||
+    gear(e).every(
+      (k) =>
+        k === "bodyweight" ||
+        items.includes(k) ||
+        (k === "stable-support" && items.includes("bench")),
+    )
   );
 }
 export const gearNames: Record<string, string> = {
   chair: "Silla",
+  mat: "Colchoneta",
   wall: "Pared",
   smith: "Smith",
   cable: "Polea",
@@ -108,10 +185,27 @@ export const gearNames: Record<string, string> = {
   "reverse-fly-machine": "Aperturas posteriores",
   "leg-extension-machine": "Extensiones",
   "assisted-pull-up-machine": "Dominada asistida",
+  "machine-shoulder-press": "Máquina de hombros",
+  "hack-squat": "Máquina hack",
+  "seated-leg-curl": "Curl femoral sentado",
+  "lying-leg-curl": "Curl femoral acostado",
+  "seated-calf-raises": "Máquina de gemelos sentado",
+  "standing-calf-raises": "Máquina de gemelos de pie",
 };
 export const optionsFor = (e: Exercise, lib: Exercise[], items?: string[]) => {
+  const floor: Record<string, string[]> = {
+    "incline-dumbbell-press": ["push-ups", "wall-push-up"],
+    "incline-bench-press": ["push-ups", "wall-push-up"],
+    "flat-dumbbell-press": ["push-ups", "wall-push-up"],
+    "smith-squat": ["chair-squat", "bodyweight-reverse-lunge"],
+    "hack-squat": ["chair-squat", "bodyweight-reverse-lunge"],
+    "leg-press": ["chair-squat", "bodyweight-reverse-lunge"],
+    "dumbbell-rdl": ["glute-bridge"],
+    "romanian-deadlift": ["glute-bridge"],
+  };
   const ids = [
     ...(exerciseVariants[e.id] || []),
+    ...(floor[e.id] || []),
     ...(["hack-squat", "leg-press", "chair-squat", "goblet-squat"].includes(
       e.id,
     )
@@ -139,7 +233,8 @@ export function prepare(
 ): Prepared {
   const p = profile(store),
     lib = exerciseLibrary(store),
-    items = p.trainingPrefs?.gear;
+    prefs = p.trainingPrefs || {},
+    items = sessionGear(store);
   const ids = day.conditioning?.exerciseIds || day.exerciseIds;
   const selected: Exercise[] = [],
     omitted: string[] = [];
@@ -147,15 +242,39 @@ export function prepare(
     const e = lib.find((x) => x.id === id);
     if (!e) continue;
     const choices = [e, ...optionsFor(e, lib, items)];
+    const vary = prefs.variety && ids.length > 3 && id === ids.at(-1);
+    if (vary) choices.push(choices.shift()!);
     const pick = choices.find(
-      (a) => available(a, items) && !selected.some((x) => x.id === a.id),
+      (a) =>
+        !prefs.avoid?.includes(a.id) &&
+        available(a, items) &&
+        !selected.some((x) => x.id === a.id),
     );
     if (pick) selected.push({ ...pick });
     if (!pick || pick.id !== e.id) omitted.push(e.name);
   }
+  const emphasis: Record<string, RegExp> = {
+    Espalda: /espalda|dorsal/i,
+    Hombros: /deltoides/i,
+    Brazos: /bíceps|tríceps/i,
+    Piernas: /cuádriceps|glúteos|isquiotibiales/i,
+  };
+  const goal = emphasis[prefs.priority];
+  if (goal && !day.conditioning) {
+    const index = selected.findIndex((e) =>
+      goal.test(e.muscles.split(" · ")[0]),
+    );
+    if (index > 0) selected.unshift(...selected.splice(index, 1));
+  }
   // Estimates, not tempo instructions. Each station includes set-up and changeover.
-  const budget = Math.floor(minutes * 60),
-    warmup = minutes >= 40 ? 300 : 180,
+  const budget =
+      Number.isInteger(minutes) && minutes >= 6 && minutes <= 180
+        ? Math.floor(minutes * 60)
+        : 0,
+    warmup =
+      minutes >= 40 || (prefs.priority === "Movilidad" && minutes >= 10)
+        ? 300
+        : 180,
     rest = 90;
   const plan = { ...day },
     block = day.conditioning;
@@ -164,7 +283,11 @@ export function prepare(
   if (block && selected.length) {
     const step =
       block.format === "emom" ? 60 : block.workSeconds + block.restSeconds;
-    const stations = selected.slice(0, Math.floor((budget - warmup) / step));
+    const stations = selected.slice(
+      0,
+      Math.max(0, Math.floor((budget - warmup) / step)),
+    );
+    omitted.push(...selected.slice(stations.length).map((e) => e.name));
     const rounds = Math.min(
       returning ? 1 : block.rounds,
       Math.floor((budget - warmup) / (step * stations.length)),
@@ -211,12 +334,23 @@ export function prepare(
       }
     }
   }
+  plan.mobilityMinutes = 0;
+  plan.walkMinutes = 0;
+  plan.rope = undefined;
   plan.exerciseIds = result.map((e) => e.id);
   plan.cardio = (day.cardio || []).filter((c) => {
     if (seconds + c.minutes * 60 > budget) return false;
     seconds += c.minutes * 60;
     return true;
   });
+  if (
+    day.walkMinutes &&
+    seconds + day.walkMinutes * 60 <= budget &&
+    !plan.cardio.length
+  ) {
+    plan.walkMinutes = day.walkMinutes;
+    seconds += day.walkMinutes * 60;
+  }
   plan.sessionPhases = [
     { kind: "warmup", label: "Activación y práctica", minutes: warmup / 60 },
     {
@@ -225,9 +359,19 @@ export function prepare(
       minutes:
         (seconds -
           warmup -
+          plan.walkMinutes * 60 -
           plan.cardio.reduce((n, c) => n + c.minutes * 60, 0)) /
         60,
     },
+    ...(plan.walkMinutes
+      ? [
+          {
+            kind: "cardio" as const,
+            label: "Caminata",
+            minutes: plan.walkMinutes,
+          },
+        ]
+      : []),
     ...plan.cardio.map((c) => ({
       kind: "cardio" as const,
       label: c.kind,
@@ -237,11 +381,12 @@ export function prepare(
   return { plan, exercises: result, seconds, warmup, rest, omitted, returning };
 }
 export function launch(store: FitStore, date: string, work: Prepared) {
+  if (profile(store).guideBlocked || profile(store).trainingPrefs?.alarm)
+    throw Error("Revisa tu guía antes de entrenar.");
   const active = openSession(store);
   if (active) return active;
   if (
-    profile(store).guideBlocked ||
-    profile(store).trainingPrefs?.alarm ||
+    !Number.isFinite(work.seconds) ||
     !work.exercises.length ||
     work.plan.type !== "strength"
   )

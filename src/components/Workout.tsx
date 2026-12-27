@@ -1,5 +1,5 @@
 import {Movement,label} from "./Movement";
-import {planOn} from "../lib/session";
+import {openSession,planOn,prepare,sessionGear} from "../lib/session";
 import {WeekOverview} from "./WeekOverview";
 import {exerciseVariants,variantNotice} from "../data/exerciseVariants";
 import { useEffect, useState, useRef } from "react";
@@ -65,7 +65,11 @@ export function Workout({ store, date, unit }: WorkoutProps) {
           r.data.id === e.id,
       )?.data,
   })) as Exercise[];
-  const plan = planOn(store,date);
+  const dayPlan = planOn(store,date);
+  const preferences=store.list("user_profiles")[0]?.data.trainingPrefs
+  const adapt=dayPlan.type==="strength"&&(sessionGear(store)||preferences?.avoid?.length)
+  const totalMinutes=preferences?.minutes||store.list("user_profiles")[0]?.data.personalization?.minutes||30;
+  const plan=adapt?prepare(store,dayPlan,totalMinutes).plan:dayPlan;
   const [sessionId, setSessionId] = useState<string | undefined>(
     () =>
       store.list("workout_sessions", date).find((r) => !r.data.finishedAt)?.id,
@@ -146,6 +150,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
   }
   function start() {
     safeSave(() => {
+      if(openSession(store))throw Error("Continúa la sesión que ya está abierta desde Hoy.");
       const next = store.save(
         "workout_sessions",
         {
@@ -168,6 +173,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
       updateSession({
         finishedAt: new Date().toISOString(),
         endedAt: new Date().toISOString(),
+        strengthComplete:sets.some(s=>s.data.completed),
         notes,
         skipped: plannedExercises
           .filter(
@@ -259,7 +265,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
                   mantener la técnica.
                 </p>
               </div>
-              <button className="btn primary" onClick={start}>
+              <button className="btn primary" disabled={!plannedExercises.length} onClick={start}>
                 <Play size={18} /> Comenzar entrenamiento
               </button>
             </div>

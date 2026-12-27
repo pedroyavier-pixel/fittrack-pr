@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { rules } from "../lib/evidence";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -12,9 +13,12 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { type FitStore, type Row, seedId } from "../lib/store";
-import { profile } from "../lib/model";
+import { Library } from "./Library";
+import { type Exercise } from "../data/training";
+import { profile, exerciseLibrary } from "../lib/model";
 import { dateLabel, shiftDate, weekday, prDate } from "../lib/time";
 import {
+  sessionGear,
   complete,
   launch,
   monday,
@@ -56,7 +60,8 @@ export function Today({
   const p = profile(store),
     prefs = p.trainingPrefs || {},
     plan = planOn(store, date);
-  const latest = openSession(store),
+  const [library, setLibrary] = useState<{ exercise?: Exercise }>();
+  const latest = p.guideBlocked || prefs.alarm ? undefined : openSession(store),
     current = latest?.data;
   const lastDate = store
     .list("workout_sessions")
@@ -64,10 +69,21 @@ export function Today({
     .map((r) => r.local_date!)
     .sort()
     .at(-1);
-  const gap = !!lastDate && lastDate <= shiftDate(date, -14);
+  const gap =
+    (!!lastDate && lastDate <= shiftDate(date, -14)) ||
+    (prefs.recent === "Tras una pausa" &&
+      (!lastDate || lastDate < prefs.updated));
   const [minutes, setMinutes] = useState<number>(
-    prefs.minutes || p.personalization?.minutes || 30,
+    location.hash === "#short"
+      ? 12
+      : prefs.minutes || p.personalization?.minutes || 30,
   );
+  useEffect(() => {
+    const shorter = () => setMinutes(12);
+    if (location.hash === "#short") history.replaceState(null, "", "#today");
+    window.addEventListener("fittrack-short", shorter);
+    return () => window.removeEventListener("fittrack-short", shorter);
+  }, []);
   const [other, setOther] = useState(false),
     [light, setLight] = useState(gap),
     [error, setError] = useState("");
@@ -77,7 +93,7 @@ export function Today({
   const blocked = p.guideBlocked || prefs.alarm;
   const done = store.list("workout_sessions", date).some(complete);
   const work = prepare(store, plan, minutes, light);
-  const strength = !!latest || (plan.type === "strength" && !blocked);
+  const strength = !blocked && (!!latest || plan.type === "strength");
   const exs: typeof work.exercises = current?.exercises || work.exercises;
   const block = current?.plan?.conditioning || work.plan.conditioning;
   const title = blocked ? "Registro manual" : current?.title || plan.title;
@@ -106,16 +122,22 @@ export function Today({
     }
   }
   function start() {
-    if (latest) {
-      run(latest);
-      return;
-    }
     if (blocked) {
       go("history");
       return;
     }
+    if (latest) {
+      run(latest);
+      return;
+    }
+
     if (!strength) {
       go("workout");
+      requestAnimationFrame(() =>
+        document
+          .querySelector(".more-training")
+          ?.scrollIntoView({ block: "start" }),
+      );
       return;
     }
     act(() => run(launch(store, date, work)));
@@ -142,7 +164,11 @@ export function Today({
   const items = (
     <div className="lineup">
       {exs.map((e, i) => (
-        <div key={e.id} className="line-item">
+        <button
+          key={e.id}
+          className="line-item"
+          onClick={() => setLibrary({ exercise: e })}
+        >
           <div className="thumb">
             <Thumb e={e} />
           </div>
@@ -155,7 +181,7 @@ export function Today({
             </p>
           </div>
           <span>{String(i + 1).padStart(2, "0")}</span>
-        </div>
+        </button>
       ))}
       <OfflineClips exercises={exs} />
     </div>
@@ -215,7 +241,9 @@ export function Today({
             <h2>{main}</h2>
             <p>
               {blocked
-                ? "Guía en pausa hasta recibir orientación profesional"
+                ? p.manualOnly && !prefs.alarm
+                  ? "Tu registro está listo. Configura la guía cuando quieras."
+                  : "Guía en pausa hasta recibir orientación profesional"
                 : strength
                   ? focus
                   : plan.cardio?.length
@@ -293,7 +321,7 @@ export function Today({
             )}
           </>
         )}
-        {blocked && (
+        {blocked && (!p.manualOnly || prefs.alarm) && (
           <p role="alert" className="notice">
             Si tienes dolor en el pecho, desmayo o dificultad inusual para
             respirar, detente y busca atención médica. Ante una emergencia,
@@ -370,7 +398,7 @@ export function Today({
             </p>
             <p>
               Dispones de {minutes} min. Reserva {work.warmup / 60} min para
-              activar y practicar.{" "}
+              movilidad y práctica.{" "}
               {block
                 ? "Las estaciones incluyen trabajo y pausa."
                 : "El cálculo incluye 45 s de transición por ejercicio, 45 s por serie (90 s si es unilateral) y " +
@@ -386,16 +414,26 @@ export function Today({
               Con menos tiempo se reducen series o actividades. El volumen puede
               variar.
             </p>
-            <a
-              href="https://acsm.org/resistance-training-guidelines-update-2026/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              ACSM · Principios generales ↗
+            <a href={rules.budget.source} target="_blank" rel="noreferrer">
+              Presupuesto de tiempo · Regla práctica · ACSM ↗
             </a>
           </details>
         )}
         {training && strength && items}
+        {training && !blocked && (
+          <button className="btn ghost" onClick={() => setLibrary({})}>
+            Biblioteca de ejercicios <ChevronRight size={18} />
+          </button>
+        )}
+        {library && !blocked && (
+          <Library
+            initial={library.exercise}
+            items={exerciseLibrary(store)}
+            tools={sessionGear(store)}
+            avoid={prefs.avoid}
+            onClose={() => setLibrary(undefined)}
+          />
+        )}
       </div>
       <div className="home-side">
         <div className="section-head">
@@ -415,7 +453,13 @@ export function Today({
                 key={value}
                 onClick={() => select(value)}
                 aria-pressed={value === date}
-                aria-label={dateLabel(value) + (ok ? ", completado" : "")}
+                aria-label={
+                  "LMMJVSD"[i] +
+                  (ok ? "" : String(Number(value.slice(-2)))) +
+                  " · " +
+                  dateLabel(value) +
+                  (ok ? ", completado" : "")
+                }
                 className={ok ? "done" : ""}
               >
                 <span>{"LMMJVSD"[i]}</span>
@@ -444,6 +488,11 @@ export function Today({
             </div>
             {items}
           </>
+        )}
+        {prefs.reviewOn && prefs.reviewOn <= today && (
+          <button className="muted-action" onClick={() => go("progress")}>
+            Revisa los resultados de tu programa <ArrowRight size={16} />
+          </button>
         )}
         {children}
         {!done && !latest && date <= today && !blocked && (

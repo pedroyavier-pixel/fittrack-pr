@@ -188,15 +188,17 @@ export function Movement({
     >
       {enabled ? (
         <>
+          {typeof inventory[e.id].video === "string" && (
+            <span className="illustration">
+              {inventory[e.id].video === "cc0"
+                ? "Ilustración con IA"
+                : inventory[e.id].video === "cdc"
+                  ? "Ilustración CDC"
+                  : "Detalle de brazos"}{" "}
+              · En revisión
+            </span>
+          )}
           <div className="screen">
-            {typeof inventory[e.id].video === "string" && (
-              <span className="illustration">
-                {inventory[e.id].video === "cc0"
-                  ? "Ilustración con IA"
-                  : "Ilustración CDC"}{" "}
-                · En revisión
-              </span>
-            )}
             <video
               ref={video}
               src={src}
@@ -208,7 +210,12 @@ export function Movement({
               aria-label={label(e) + ". " + e.cues.join(" ")}
               onPlaying={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
-              onError={() => setFailed(true)}
+              onError={() => {
+                setFailed(true);
+                setLarge(false);
+                setCompact(false);
+                setPlaying(false);
+              }}
               onTimeUpdate={(ev) =>
                 setTime(
                   ev.currentTarget.currentTime /
@@ -280,7 +287,7 @@ export function Movement({
           {src && <button onClick={() => setFailed(false)}>Reintentar</button>}
         </div>
       )}
-      {(expanded || large) && (
+      {expanded && (
         <div className="tech">
           {enabled && (
             <div className="seek">
@@ -346,12 +353,35 @@ export function Movement({
               indica el ritmo de la serie. Revisión profesional pendiente.{" "}
               {inventory[e.id].video === "cdc" ? (
                 <a
-                  href="https://commons.wikimedia.org/wiki/File:Wallpushup-CDC_strength_training_for_older_adults.gif"
+                  href={
+                    "https://commons.wikimedia.org/wiki/File:" +
+                    (e.id === "chair-squat" ? "Squat" : "Wallpushup") +
+                    "-CDC_strength_training_for_older_adults.gif"
+                  }
                   target="_blank"
                   rel="noreferrer"
                 >
                   CDC · dominio público en EE. UU.
                 </a>
+              ) : inventory[e.id].video === "colossus" ? (
+                <>
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Video_of_EZ_Bar_Curl_and_Straight_Bar_Curl.webm"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Colossus Fitness
+                  </a>
+                  {" · "}
+                  <a
+                    href="https://creativecommons.org/licenses/by/3.0/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    CC BY 3.0
+                  </a>{" "}
+                  · extracto sin audio.
+                </>
               ) : inventory[e.id].video === "cc0" ? (
                 <a
                   href="https://github.com/namnq/workout-free-videos/tree/40ec65fc6587397f1b026e14319780ff7424eb58"

@@ -430,5 +430,29 @@
     "edition": 1,
     "review": "visual",
     "cache": true
+  },
+  "chair-squat": {
+    "video": "cdc",
+    "source": "https://commons.wikimedia.org/wiki/File:Squat-CDC_strength_training_for_older_adults.gif",
+    "author": "CDC",
+    "license": "https://commons.wikimedia.org/wiki/File:Squat-CDC_strength_training_for_older_adults.gif",
+    "start": 0,
+    "seconds": 6,
+    "bytes": 56792,
+    "edition": 1,
+    "review": "visual",
+    "cache": true
+  },
+  "ez-bar-curl": {
+    "video": "colossus",
+    "source": "https://commons.wikimedia.org/wiki/File:Video_of_EZ_Bar_Curl_and_Straight_Bar_Curl.webm",
+    "author": "Colossus Fitness",
+    "license": "https://creativecommons.org/licenses/by/3.0/",
+    "start": 45.25,
+    "seconds": 2.04,
+    "bytes": 266653,
+    "edition": 1,
+    "review": "visual",
+    "cache": true
   }
 }

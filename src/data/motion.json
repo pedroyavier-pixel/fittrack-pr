@@ -142,5 +142,13 @@
   "wall-push-up": {
     "bytes": 33270,
     "video": "cdc"
+  },
+  "chair-squat": {
+    "bytes": 56792,
+    "video": "cdc"
+  },
+  "ez-bar-curl": {
+    "bytes": 266653,
+    "video": "colossus"
   }
 }

@@ -117,7 +117,7 @@ function RecipeCard({store,match,options,date,onLog,pantry}:{store:FitStore;matc
       </div>;
     })}
     {recipe.adaptations?.map((note,index)=><p className="notice" key={index}>{note}</p>)}
-    {total?<p><strong>{Math.round(total.kcal)} kcal</strong> · P {total.protein.toFixed(1)} g · C {total.carbs.toFixed(1)} g · G {total.fat.toFixed(1)} g</p>:<p className="notice">Revisa cantidades o filtros para calcular.</p>}
+    {total?<p><strong className="energy">{Math.round(total.kcal)} kcal</strong> · P {total.protein.toFixed(1)} g · C {total.carbs.toFixed(1)} g · G {total.fat.toFixed(1)} g</p>:<p className="notice">Revisa cantidades o filtros para calcular.</p>}
     <ol>{recipe.steps.map((step,index)=><li key={index}>{step}</li>)}</ol>
     <div className="grid2"><label className="field">Registrar en<select aria-label={`Momento para ${recipe.id}`} value={meal} disabled={logged} onChange={e=>setMeal(e.target.value as PuertoRicanRecipe["meal"])}>{["Desayuno","Almuerzo","Merienda","Cena"].map(value=><option key={value}>{value}</option>)}</select></label>
       <label className="field">Fecha de consumo<input aria-label={`Fecha para ${recipe.id}`} type="date" required value={recordDate} disabled={logged} onChange={e=>setRecordDate(e.target.value)}/></label></div>

@@ -1,3 +1,4 @@
+import {patchProfile} from "../lib/session"
 import {FrequencyAdvice} from "./FrequencyAdvice";
 import { useState } from "react";
 import {
@@ -365,6 +366,10 @@ export function Onboarding({
                 en mi cuenta para personalizarla. Puedo editarlas más adelante.
               </span>
             </label>
+            {!onCancel&&<button className="btn ghost" onClick={()=>{
+              try{patchProfile(store,{onboardingRequired:false,guideBlocked:true,manualOnly:true,hideEnergy:true});onDone()}
+              catch{setError("No se pudo guardar. Revisa el almacenamiento.")}
+            }}>Omitir la guía y usar el registro manual</button>}
           </>
         )}
         {step === 1 && (
