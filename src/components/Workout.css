@@ -11,7 +11,7 @@
 .workout-notice {
   display: flex;
   gap: 12px;
-  background: #183139 !important;
+  background: #1c1e20 !important;
 }
 .workout-notice p {
   margin: 0.4rem 0 0;
@@ -58,7 +58,7 @@
 }
 .session-progress span {
   height: 100%;
-  background: var(--accent, #8ee4bf);
+  background: var(--accent, #ff7a1a);
 }
 .rest-timer {
   display: flex;
@@ -157,7 +157,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--accent, #8ee4bf);
+  color: var(--accent, #ff7a1a);
   font-size: 0.83rem;
   text-decoration: none;
   width: fit-content;
@@ -226,9 +226,9 @@
   border: 1px solid #31534b !important;
 }
 .set-save.saved {
-  background: #89d9b2 !important;
+  background: #ff7a1a !important;
   color: #10261c !important;
-  border-color: #89d9b2 !important;
+  border-color: #ff7a1a !important;
 }
 .set-extras {
   display: flex;
@@ -247,7 +247,7 @@
   margin-right: auto;
 }
 .technique-check input {
-  accent-color: #8ee4bf;
+  accent-color: #ff7a1a;
   width: 14px;
   height: 14px;
   min-height: 0;
@@ -311,7 +311,7 @@
   padding: 38px 28px !important;
 }
 .rest-hero > svg {
-  color: #8ee4bf;
+  color: #ff7a1a;
 }
 .rest-hero p {
   max-width: 460px;

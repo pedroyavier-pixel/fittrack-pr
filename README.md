@@ -1,5 +1,13 @@
 # FitTrack PR
 
+## FitTrack 2.0 en revisión
+
+En esta rama, ejecuta `npm ci` y `npm run demo`. Abre [la vista previa local](http://127.0.0.1:4173/fittrack-pr/) con datos ficticios. Se puede reiniciar desde Perfil. La demo no usa una cuenta real. El desarrollo normal con `npm run dev` sí se conecta al proyecto configurado.
+
+Consulta [la auditoría, las pruebas y la activación pendiente](docs/VALIDATION-V2.md) y [la biblioteca 3D con las fuentes y pruebas por ejercicio](docs/MOVIMIENTOS-3D.md). En **Hoy** puedes abrir el modelo con el cubo y consultar tus gráficas de 4 u 8 semanas. **Entrenar** contiene las 73 demostraciones. El flujo de publicación sigue ligado a `main`. Conserva la rama en revisión hasta aprobar la puesta en producción.
+
+## Referencia de la versión publicada
+
 > Aplicación publicada en https://pedroyavier-pixel.github.io/fittrack-pr/. Código completo, base de datos y autenticación configurados. Las pruebas de privacidad transaccionales de las 15 tablas están aprobadas. Ver `docs/VALIDATION.md` y `docs/QA.md` para evidencia y alcance de las comprobaciones.
 
 Aplicación personal de entrenamiento, nutrición y progreso en español. React + TypeScript + Vite + Tailwind + Supabase Auth/Postgres/Storage + Recharts. Alojamiento estático en GitHub Pages, con PWA y cola local de sincronización.

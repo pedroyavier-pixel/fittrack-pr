@@ -11,7 +11,7 @@ values
 do $$
 declare t text; fixture_id uuid;
 begin
-  for t in select tablename from pg_tables where schemaname='public' and tablename like 'fittrack\_%' escape '\' and tablename not like 'fittrack_push_%' loop
+  for t in select tablename from pg_tables where schemaname='public' and tablename like 'fittrack\_%' escape '\' and tablename not like 'fittrack_push_%' and tablename not like 'fittrack_step_%' loop
     execute format('insert into public.%I(user_id,data) values ($1,$2) returning id',t)
       into fixture_id using current_setting('fittrack.test_b')::uuid, '{"fixture":"B"}'::jsonb;
     if t='fittrack_workout_sessions' then
@@ -27,8 +27,15 @@ select set_config('request.jwt.claims',json_build_object('sub',current_setting('
 do $$
 declare t text; visible_rows integer; affected integer; own_id uuid; old_created timestamptz;
 begin
+  insert into storage.objects(bucket_id,name) values ('fittrack-progress',auth.uid()::text||'/test.jpg');
+  if not exists(select 1 from storage.objects where name=auth.uid()::text||'/test.jpg') then raise exception 'Owner cannot read private file'; end if;
+  begin
+    insert into storage.objects(bucket_id,name) values ('fittrack-progress',current_setting('fittrack.test_b')||'/test.jpg');
+    raise exception 'Cross-account file creation';
+  exception when insufficient_privilege then null;
+  end;
   if auth.uid() <> current_setting('fittrack.test_a')::uuid then raise exception 'JWT fixture failed'; end if;
-  for t in select tablename from pg_tables where schemaname='public' and tablename like 'fittrack\_%' escape '\' and tablename not like 'fittrack_push_%' loop
+  for t in select tablename from pg_tables where schemaname='public' and tablename like 'fittrack\_%' escape '\' and tablename not like 'fittrack_push_%' and tablename not like 'fittrack_step_%' loop
     execute format('select count(*) from public.%I',t) into visible_rows;
     if visible_rows <> 0 then raise exception '%: B records leaked',t; end if;
 
@@ -84,7 +91,10 @@ select set_config('request.jwt.claims',json_build_object('sub',current_setting('
 do $$
 declare t text; visible_rows integer;
 begin
-  for t in select tablename from pg_tables where schemaname='public' and tablename like 'fittrack\_%' escape '\' and tablename not like 'fittrack_push_%' loop
+  if exists(select 1 from storage.objects where bucket_id='fittrack-progress' and name=current_setting('fittrack.test_a')||'/test.jpg') then raise exception 'Cross-account file readable'; end if;
+  update storage.objects set name=auth.uid()::text||'/hijack.jpg' where bucket_id='fittrack-progress' and name=current_setting('fittrack.test_a')||'/test.jpg';
+  if found then raise exception 'Cross-account file modified'; end if;
+  for t in select tablename from pg_tables where schemaname='public' and tablename like 'fittrack\_%' escape '\' and tablename not like 'fittrack_push_%' and tablename not like 'fittrack_step_%' loop
     execute format('select count(*) from public.%I where data->>''fixture''=''B''',t) into visible_rows;
     if visible_rows <> 1 then raise exception '%: B row was damaged or inaccessible',t; end if;
   end loop;

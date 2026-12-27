@@ -1,3 +1,4 @@
+import {patchProfile} from "../lib/session"
 import {FrequencyAdvice} from "./FrequencyAdvice";
 import { useState } from "react";
 import {
@@ -58,7 +59,7 @@ export function GuideInformation() {
           Las reglas ajustan selección, frecuencia, series y repeticiones según
           tus respuestas. Las fuentes y la bibliografía respaldan principios
           generales; no significan que esta rutina individual haya sido validada
-          clínicamente. Los videos y las indicaciones técnicas están en cada
+          clínicamente. Las demostraciones 3D y las indicaciones técnicas están en cada
           ejercicio.
         </p>
         <h3>Fuentes y bibliografía</h3>
@@ -365,6 +366,10 @@ export function Onboarding({
                 en mi cuenta para personalizarla. Puedo editarlas más adelante.
               </span>
             </label>
+            {!onCancel&&<button className="btn ghost" onClick={()=>{
+              try{patchProfile(store,{onboardingRequired:false,guideBlocked:true,manualOnly:true,hideEnergy:true});onDone()}
+              catch{setError("No se pudo guardar. Revisa el almacenamiento.")}
+            }}>Omitir la guía y usar el registro manual</button>}
           </>
         )}
         {step === 1 && (

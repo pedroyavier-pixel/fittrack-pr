@@ -79,6 +79,8 @@ export class FitStore {
     try {
       const raw = localStorage.getItem(this.key);
       this.cache = raw ? JSON.parse(raw) : { rows: {}, queue: [] };
+      for(const table of tables)if(this.cache.rows[table])this.cache.rows[table]=this.cache.rows[table]!.filter(row=>row.user_id===userId)
+      this.cache.queue=this.cache.queue.filter(item=>item.row.user_id===userId&&tables.includes(item.table))
       this.revision = Math.max(0, ...this.cache.queue.map((p) => p.revision));
     } catch {
       this.cache = { rows: {}, queue: [] };
@@ -104,6 +106,7 @@ export class FitStore {
       );
       rows[table] = this.all(table).filter(
         (r) =>
+          (table==="workout_sessions"&&!r.data.endedAt&&!r.data.finishedAt&&!r.deleted_at)||
           !r.local_date ||
           (r.local_date >= cutoff && r.local_date <= today) ||
           pendingIds.has(r.id),
@@ -209,11 +212,13 @@ export class FitStore {
     this.emit();
     try {
       while (this.cache.queue.length) {
+        if(this.disposed)return;
         const p = this.cache.queue[0];
         const { error } = await supabase
           .from(`fittrack_${p.table}`)
           .upsert(p.row, { onConflict: "id" });
         if (error) throw error;
+        if(this.disposed)return;
         this.cache.queue = this.cache.queue.filter(
           (q) =>
             !(
@@ -245,7 +250,8 @@ export class FitStore {
             );
           const { data, error } = await query.limit(1000);
           if (error) throw error;
-          remote.push(...data);
+          if(this.disposed)return;
+          remote.push(...data.filter(r=>r.user_id===this.userId));
           if (data.length < 1000) break;
           const last = data[data.length - 1] as Row;
           if (!last.updated_at)
@@ -282,6 +288,7 @@ export class FitStore {
     }
   }
   start() {
+    this.disposed=false;
     const resume = () => void this.sync();
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);

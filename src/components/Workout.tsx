@@ -1,3 +1,5 @@
+import {Movement,label,ActivityDemo} from "./Movement";
+import {openSession,planOn,prepare,sessionGear} from "../lib/session";
 import {WeekOverview} from "./WeekOverview";
 import {exerciseVariants,variantNotice} from "../data/exerciseVariants";
 import { useEffect, useState, useRef } from "react";
@@ -63,12 +65,11 @@ export function Workout({ store, date, unit }: WorkoutProps) {
           r.data.id === e.id,
       )?.data,
   })) as Exercise[];
-  const base = schedule.find((d) => d.day === weekday(date))!;
-  const plan = {
-    ...base,
-    ...store.list("workout_plans").find((r) => r.data.day === weekday(date))
-      ?.data,
-  };
+  const dayPlan = planOn(store,date);
+  const preferences=store.list("user_profiles")[0]?.data.trainingPrefs
+  const adapt=dayPlan.type==="strength"&&(sessionGear(store)||preferences?.avoid?.length)
+  const totalMinutes=preferences?.minutes||store.list("user_profiles")[0]?.data.personalization?.minutes||30;
+  const plan=adapt?prepare(store,dayPlan,totalMinutes).plan:dayPlan;
   const [sessionId, setSessionId] = useState<string | undefined>(
     () =>
       store.list("workout_sessions", date).find((r) => !r.data.finishedAt)?.id,
@@ -149,6 +150,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
   }
   function start() {
     safeSave(() => {
+      if(openSession(store))throw Error("Continúa la sesión que ya está abierta desde Hoy.");
       const next = store.save(
         "workout_sessions",
         {
@@ -171,6 +173,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
       updateSession({
         finishedAt: new Date().toISOString(),
         endedAt: new Date().toISOString(),
+        strengthComplete:sets.some(s=>s.data.completed),
         notes,
         skipped: plannedExercises
           .filter(
@@ -262,7 +265,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
                   mantener la técnica.
                 </p>
               </div>
-              <button className="btn primary" onClick={start}>
+              <button className="btn primary" disabled={!plannedExercises.length} onClick={start}>
                 <Play size={18} /> Comenzar entrenamiento
               </button>
             </div>
@@ -1313,6 +1316,7 @@ export function CardioCard({
         </select></label>
         {!intervals && <label className="field"><span>Tiempo realizado (minutos)</span><input type="number" min="0.01" max="1440" step="0.5" inputMode="decimal" value={minutes} onChange={event => setMinutes(event.target.value)}/></label>}
       </div>
+      <ActivityDemo id={kind} key={kind}/>
       <label className="technique-check"><input type="checkbox" checked={intervals} onChange={event => setIntervals(event.target.checked)}/><span>Registrar por intervalos (cualquier actividad)</span></label>
       {intervals && <>
         <div className="grid2">
@@ -1388,13 +1392,14 @@ export function ConditioningBlock({
   plan,
   catalog,
   session,
-  onSessionCreated,
+  onSessionCreated, immersive, onFinish,
 }: {
   store: FitStore;
   date: string;
   plan: Record<string, any>;
   catalog: Exercise[];
   session?: Row;
+  immersive?: boolean; onFinish?: (count:number)=>void;
   onSessionCreated?: (id: string) => void;
 }) {
   useStore(store);
@@ -1541,13 +1546,21 @@ export function ConditioningBlock({
           notes,
           recordedAt: logged?.data.recordedAt || stamp,
         }, {id: seedId(store.userId, `${row.id}:conditioning`), session_id: row.id, local_date: row.local_date || targetDate});
+        if (immersive) {
+          const saved = store.list("workout_sessions").find(r=>r.id===row.id)!
+          store.save("workout_sessions",{...saved.data,finishedAt:stamp,endedAt:stamp,strengthComplete:rounds>0,elapsedSeconds:min*60},{id:row.id,local_date:targetDate})
+        }
       });
       setDirty(false);
       setNow(Date.now());
+      onFinish?.(rounds);
     }, setError);
   }
 
+  const station=sourceExercises.find(e=>e.id===prescription.exerciseIds[stationIndex])
   return <section className="card stack" onChange={() => setDirty(true)} aria-label="Bloque de acondicionamiento">
+    {immersive&&station&&<><Movement key={station.id} exercise={station} paused={state?.status!=="running"||!remaining}/><h2>{label(station)}</h2><strong>{remaining ? (working?"Trabajo":"Descanso")+" · "+Math.ceil((working?prescription.workSeconds:stepSeconds)-withinStep)+" s":"Confirma tus vueltas"}</strong></>}
+    {immersive&&<button className="btn" onClick={state?.status==="running"?pause:startOrResume}>{state?.status==="running"?"Pausar":"Continuar"}</button>}
     <div className="section-title"><div><p className="eyebrow">ACONDICIONAMIENTO</p><h2>{prescription.format === "emom" ? "EMOM · una estación por minuto" : "Circuito de fuerza"}</h2></div><Timer size={25}/></div>
     <p className="muted">{prescription.instruction}</p>
     <p className="muted small">Plan: {prescription.rounds} vueltas · {prescription.durationMinutes} min · {prescription.targetReps} repeticiones por estación · {prescription.intensity}. {prescription.format === "emom" ? `Trabaja hasta ${prescription.workSeconds} s y descansa el resto del minuto.` : `${prescription.workSeconds} s de trabajo y ${prescription.restSeconds} s de descanso entre estaciones.`}</p>

@@ -46,6 +46,7 @@ export interface SessionPhase {
 }
 
 export const cardioActivities: CardioActivity[] = [
+  { id: "beach_tennis", label: "Beach tennis", impact: "high", needsEquipment: "Cancha, paleta y compañía", supportsDistance: false },
   { id: "walk", label: "Caminata", impact: "low", supportsDistance: true, supportsSteps: true },
   { id: "run", label: "Correr / trotar", impact: "high", supportsDistance: true, supportsSteps: true },
   { id: "walk_run", label: "Alternar caminar y trotar", impact: "high", supportsDistance: true, supportsSteps: true },

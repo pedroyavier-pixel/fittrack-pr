@@ -533,10 +533,8 @@ function buildModernGuide(a:GuideAnswers){
 
 export function buildGuide(a:GuideAnswers){validateAnswers(a);return isModernGuide(a)?buildModernGuide(a):{...buildLegacyGuide(a),frequencyRecommendation:undefined,designVersion:1};}
 
-export function applyGuide(store: FitStore, a: GuideAnswers) {
-  const guide = buildGuide(a);
-  const guideVersion = isModernGuide(a) ? 2 : 1;
-  store.transaction(() => {
+/** Call within the caller's transaction. Does not touch food, goals or history. */
+export function saveTrainingWeek(store: FitStore, guide: {catalog: Exercise[]; plans: WorkoutDay[]}, guideVersion: number) {
     const exerciseRows = new Map<string, string>();
     for (const e of guide.catalog) {
       const old = store
@@ -579,6 +577,13 @@ export function applyGuide(store: FitStore, a: GuideAnswers) {
         .filter((r) => r.plan_id === row.id))
         if (!keep.has(item.id)) store.remove("workout_plan_exercises", item);
     }
+}
+
+export function applyGuide(store: FitStore, a: GuideAnswers) {
+  const guide = buildGuide(a);
+  const guideVersion = isModernGuide(a) ? 2 : 1;
+  store.transaction(() => {
+    saveTrainingWeek(store, guide, guideVersion);
     const foodRows = new Map<string, string>();
     for (const item of guide.menus.flatMap((m) =>
       m.meals.flatMap((x) => x.items),
@@ -646,6 +651,7 @@ export function applyGuide(store: FitStore, a: GuideAnswers) {
         frequencyRecommendation: "frequencyRecommendation" in guide ? guide.frequencyRecommendation : null,
         guideWarnings: guide.warnings,
         guideBlocked: guide.blocked,
+        manualOnly:false,
         onboardingRequired: false,
         startDate: old?.data.startDate || prDate(),
       },

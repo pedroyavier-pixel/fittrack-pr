@@ -1,0 +1,7 @@
+# Both endpoints validate normal access tokens via auth.getUser in their handlers.
+# Alternate POST paths use the scheduler secret or a write-only steps credential.
+[functions.fittrack-steps]
+verify_jwt = false
+
+[functions.fittrack-push]
+verify_jwt = false

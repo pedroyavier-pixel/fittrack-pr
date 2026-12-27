@@ -39,7 +39,10 @@ export function exerciseLibrary(store: FitStore): Exercise[] {
   const overrides = store.list("exercise_catalog");
   return exercises.map((e) => ({
     ...e,
-    ...overrides.find((r) => r.data.key === e.id)?.data,
+    ...overrides.find(
+      (r) => (r.data.key || r.data.exerciseId || r.data.id) === e.id,
+    )?.data,
+    id: e.id,
   }));
 }
 export function planFor(store: FitStore, day: number): WorkoutDay {
