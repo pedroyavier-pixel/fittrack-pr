@@ -1,0 +1,42 @@
+begin;
+select set_config('ft.a',gen_random_uuid()::text,true),set_config('ft.b',gen_random_uuid()::text,true);
+insert into auth.users(id) values(current_setting('ft.a')::uuid),(current_setting('ft.b')::uuid);
+insert into public.fittrack_step_devices(user_id,token_hash) values(current_setting('ft.a')::uuid,repeat('a',64));
+set local role service_role;
+do $$ declare h text:=repeat('a',64); d date:=(now() at time zone 'America/Puerto_Rico')::date-1;
+begin
+ assert public.fittrack_import_steps('unknown',d,10,now())='unauthorized';
+ assert public.fittrack_import_steps(h,d,-1,now())='invalid';
+ assert public.fittrack_import_steps(h,d,4567,now()-interval '10 minutes')='saved';
+ assert public.fittrack_import_steps(h,d,4567,now()-interval '10 minutes')='unchanged';
+ assert public.fittrack_import_steps(h,d,5102,now()-interval '5 minutes')='saved';
+ assert public.fittrack_import_steps(h,d,4567,now()-interval '7 minutes')='unchanged';
+ assert (select steps from public.fittrack_step_days where user_id=current_setting('ft.a')::uuid)=5102;
+ assert public.fittrack_import_steps(h,d,4100,now()-interval '1 minute')='saved';
+ assert public.fittrack_import_steps(h,d,0,now())='saved';
+ for i in 1..5 loop perform public.fittrack_import_steps(h,d,0,now());end loop;
+ assert public.fittrack_import_steps(h,d,0,now())='limited';
+ update public.fittrack_step_devices set token_hash=repeat('b',64) where user_id=current_setting('ft.a')::uuid;
+ assert public.fittrack_import_steps(h,d,110,now())='unauthorized';
+ delete from public.fittrack_step_devices where user_id=current_setting('ft.a')::uuid;
+ assert public.fittrack_import_steps(repeat('b',64),d,110,now())='unauthorized';
+end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub',current_setting('ft.a'),true);
+do $$begin
+ assert (select count(*) from public.fittrack_step_days)=1;
+ assert (select steps from public.fittrack_step_days)=0;
+ begin perform * from public.fittrack_step_devices;raise exception 'hash visible';exception when insufficient_privilege then null;end;
+ begin perform public.fittrack_import_steps('test',current_date,0,now());raise exception 'rpc visible';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('ft.b'),true);
+do $$begin assert (select count(*) from public.fittrack_step_days)=0;end $$;
+reset role;
+set local role anon;
+do $$begin
+ begin perform * from public.fittrack_step_days;raise exception 'anonymous rows';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+rollback;
+select 'PASS: token scope, replay, order, zero, correction, limit, rotation, revocation, two users and anon' as result;

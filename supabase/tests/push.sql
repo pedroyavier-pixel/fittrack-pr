@@ -18,16 +18,17 @@ end $$;
 insert into public.fittrack_workout_sessions(user_id,local_date,data) values(current_setting('fittrack.push_a')::uuid,'2030-01-08','{"startedAt":"2030-01-08T18:00:00Z"}');
 insert into public.fittrack_workout_sets(user_id,local_date,data) values(current_setting('fittrack.push_a')::uuid,'2030-01-08','{"completed":false}');
 do $$ declare n int;begin
- select count(*) into n from public.fittrack_claim_push('2030-01-08T17:00:00-04:00');if n<>2 then raise exception 'Empty/incomplete must not suppress';end if;
+ select count(*) into n from public.fittrack_claim_push('2030-01-08T17:00:00-04:00');if n<>1 then raise exception 'Active session must suppress';end if;
 end $$;
+update public.fittrack_workout_sessions set data=data||'{"endedAt":"2030-01-08T17:30:00-04:00","strengthComplete":false}'::jsonb where user_id=current_setting('fittrack.push_a')::uuid;
 update public.fittrack_workout_sets set data='{"completed":true}' where user_id=current_setting('fittrack.push_a')::uuid;
 do $$ declare n int;begin
- select count(*) into n from public.fittrack_claim_push('2030-01-08T20:00:00-04:00');if n<>1 then raise exception 'Completed set must suppress 20:00';end if;
+ select count(*) into n from public.fittrack_claim_push('2030-01-08T20:00:00-04:00');if n<>2 then raise exception 'Isolated set must not suppress 20:00';end if;
 end $$;
 insert into public.fittrack_cardio_logs(user_id,local_date,data) values(current_setting('fittrack.push_a')::uuid,'2030-01-10','{"minutes":20}');
 insert into public.fittrack_workout_sessions(user_id,local_date,data) values(current_setting('fittrack.push_a')::uuid,'2030-01-11','{"endedAt":"2030-01-11T18:00:00Z"}');
 do $$ declare n int;begin
- select count(*) into n from public.fittrack_claim_push('2030-01-10T17:00:00-04:00');if n<>1 then raise exception 'Cardio must suppress';end if;
+ select count(*) into n from public.fittrack_claim_push('2030-01-10T17:00:00-04:00');if n<>2 then raise exception 'Cardio must not suppress';end if;
  select count(*) into n from public.fittrack_claim_push('2030-01-11T17:00:00-04:00');if n<>1 then raise exception 'Finished session must suppress';end if;
 end $$;
 insert into public.fittrack_workout_plans(user_id,data) values(current_setting('fittrack.push_a')::uuid,'{"day":1,"type":"rest"}');
