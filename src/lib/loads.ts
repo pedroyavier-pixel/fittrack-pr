@@ -11,7 +11,7 @@ export function normalizeLoad(enteredLb:number,loadBasis:LoadBasis,barWeightLb?:
   return {weightLb:loadBasis==='per_hand'?enteredLb:total,enteredWeightLb:enteredLb,loadBasis,barWeightLb:loadBasis==='bar_sides'?barWeightLb:null,totalLoadLb:total};
 }
 export function defaultLoadBasis(id:string):LoadBasis {
-  if(['bench-press','incline-bench-press','romanian-deadlift','hip-thrust','ez-bar-curl','single-leg-barbell-rdl'].includes(id)) return 'bar_sides';
+  if(['smith-squat','bench-press','incline-bench-press','romanian-deadlift','hip-thrust','ez-bar-curl','single-leg-barbell-rdl'].includes(id)) return 'bar_sides';
   if(/dumbbell|hammer-curl|lateral-raises|bulgarian|seated-arnold-press/.test(id)) return 'per_hand';
   return 'total';
 }

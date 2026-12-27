@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @theme {
-  --color-brand: #a8e5cf;
-  --color-surface: #131d23;
+  --color-brand: #ff7a1a;
+  --color-surface: #1c1e20;
 }
 :root {
   font-family:
@@ -10,24 +10,24 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #edf3f3;
-  background: #0b1216;
+  color: #f5f5f5;
+  background: #101112;
   font-synthesis: none;
   line-height: 1.5;
   font-weight: 400;
   color-scheme: dark;
-  --bg: #0b1216;
-  --surface: #131d23;
-  --line: #253039;
-  --muted: #8c9da5;
-  --teal: #a8e5cf;
-  --accent: #a8e5cf;
-  --text: #edf3f3;
-  --border: #253039;
+  --bg: #101112;
+  --surface: #1c1e20;
+  --line: #303235;
+  --muted: #a1a1aa;
+  --teal: #ff7a1a;
+  --accent: #ff7a1a;
+  --text: #f5f5f5;
+  --border: #303235;
   --danger: #edb29f;
-  --card: #131d23;
+  --card: #1c1e20;
   --radius: 20px;
-  --primary: #a8e5cf;
+  --primary: #ff7a1a;
 }
 * {
   box-sizing: border-box;
@@ -78,8 +78,8 @@ select,
 textarea {
   border: 1px solid #34424a;
   border-radius: 10px;
-  background: #0d171c;
-  color: #edf3f3;
+  background: #151617;
+  color: #f5f5f5;
   min-height: 45px;
   padding: 10px 12px;
   max-width: 100%;
@@ -89,7 +89,7 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--teal);
-  box-shadow: 0 0 0 2px #a8e5cf14;
+  box-shadow: 0 0 0 2px #ff7a1a14;
 }
 input[type="number"] {
   appearance: textfield;
@@ -269,9 +269,9 @@ em {
   color: var(--teal);
 }
 .icon-btn.done {
-  background: #a8e5cf15;
+  background: #ff7a1a15;
   color: var(--teal);
-  border-color: #a8e5cf40;
+  border-color: #ff7a1a40;
 }
 .text-btn {
   color: var(--teal);
@@ -279,7 +279,7 @@ em {
 }
 .badge {
   border: 1px solid #34443f;
-  background: #a8e5cf0b;
+  background: #ff7a1a0b;
   color: #a8d8c7;
   font-size: 10px;
   border-radius: 20px;
@@ -324,7 +324,7 @@ em {
 }
 .tabs button.active,
 .segmented button:hover {
-  background: #a8e5cf10;
+  background: #ff7a1a10;
   color: var(--teal);
 }
 .loading {
@@ -380,7 +380,7 @@ em {
   bottom: 0;
   border-right: 1px solid var(--line);
   padding: 34px 22px 20px;
-  background: #0e171b;
+  background: #161718;
   display: flex;
   flex-direction: column;
   z-index: 30;
@@ -406,7 +406,7 @@ em {
   font-size: 13px;
 }
 .sidebar nav button.active {
-  background: #a8e5cf0f;
+  background: #ff7a1a0f;
   color: var(--teal);
 }
 .nav-dot {
@@ -421,7 +421,7 @@ em {
   border-radius: 15px;
   padding: 18px 16px;
   margin-top: auto;
-  background: linear-gradient(140deg, #a8e5cf09, transparent);
+  background: linear-gradient(140deg, #ff7a1a09, transparent);
 }
 .sidebar-program .eyebrow {
   font-size: 8px;
@@ -501,8 +501,8 @@ em {
   border-radius: 50%;
   width: 34px;
   height: 34px;
-  background: #a8e5cf16;
-  color: #b3dfcd;
+  background: #ff7a1a16;
+  color: #f5f5f5;
   font-size: 12px;
 }
 .content {
@@ -631,7 +631,7 @@ em {
 .selected-date-note {
   font-size: 12px;
   color: #b4c9bf;
-  background: #a8e5cf08;
+  background: #ff7a1a08;
   padding: 10px 15px;
   border-radius: 9px;
 }
@@ -755,7 +755,7 @@ em {
   top: -70px;
   width: 230px;
   height: 230px;
-  border: 1px solid #a8e5cf09;
+  border: 1px solid #ff7a1a09;
   border-radius: 50%;
   pointer-events: none;
 }
@@ -976,7 +976,7 @@ em {
 .coffee-card {
   border: 1px solid #35473c;
   border-radius: 15px;
-  background: linear-gradient(120deg, #a8e5cf0b, #a8e5cf02);
+  background: linear-gradient(120deg, #ff7a1a0b, #ff7a1a02);
   padding: 18px 21px;
   display: flex;
   align-items: center;
@@ -987,7 +987,7 @@ em {
   width: 45px;
   height: 45px;
   border-radius: 13px;
-  background: #a8e5cf10;
+  background: #ff7a1a10;
   color: #b9d8c0;
   display: flex;
   align-items: center;
@@ -1252,25 +1252,25 @@ em {
   border-radius: 17px;
   height: 150px;
   margin-top: 32px;
-  background: radial-gradient(ellipse at 80% 100%, #a8e5cf20, transparent 60%);
+  background: radial-gradient(ellipse at 80% 100%, #ff7a1a20, transparent 60%);
 }
 .art-ring {
   position: absolute;
   right: 12%;
   width: 200px;
   height: 200px;
-  border: 1px solid #a8e5cf40;
+  border: 1px solid #ff7a1a40;
   border-radius: 50%;
   transform: rotate(-30deg) scaleX(0.55);
   top: -5px;
 }
 .art-ring.two {
   right: 20%;
-  border-color: #a8e5cf20;
+  border-color: #ff7a1a20;
 }
 .art-ring.three {
   right: 28%;
-  border-color: #a8e5cf10;
+  border-color: #ff7a1a10;
 }
 .art-caption {
   position: absolute;
@@ -1607,7 +1607,7 @@ summary {
     padding: 0 20px;
     position: sticky;
     top: 0;
-    background: #0b1216f5;
+    background: #101112f5;
     backdrop-filter: blur(20px);
     z-index: 25;
   }
@@ -1678,7 +1678,7 @@ summary {
   }
   .date-strip {
     border: 0;
-    background: #131d23;
+    background: #1c1e20;
     margin-bottom: 22px;
     padding: 9px 7px;
     border-radius: 13px;
@@ -2096,7 +2096,7 @@ summary {
   font-size: 12px;
 }
 .onboarding-steps .active {
-  background: #a8e6cf;
+  background: #ff7a1a;
   color: #11251e;
 }
 .guide-check {
@@ -2109,7 +2109,7 @@ summary {
 .guide-days input {
   width: 20px;
   height: 20px;
-  accent-color: #a8e6cf;
+  accent-color: #ff7a1a;
   flex-shrink: 0;
 }
 .guide-days {
@@ -2168,7 +2168,7 @@ summary {
   line-height: 1.65;
 }
 .guide-information a {
-  color: #a8e6cf;
+  color: #ff7a1a;
   text-decoration: underline;
 }
 .guide-information h3 {
@@ -2206,13 +2206,13 @@ summary {
 .variant-option .btn { flex-shrink:0; }
 .frequency-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
 .frequency-metrics > div { display:flex;flex-direction:column;gap:.4rem;padding:.75rem;border:1px solid #ffffff12;border-radius:12px; }
-.frequency-metrics strong { font-size:1.1rem;color:var(--accent,#a8e6d0); }
+.frequency-metrics strong { font-size:1.1rem;color:var(--accent,#ff7a1a); }
 .frequency-advice summary { cursor:pointer;font-weight:650; }
 .frequency-advice > .stack { margin-top:1rem; }
-.training-focus { color:var(--accent,#a8e6d0);font-weight:650; }
+.training-focus { color:var(--accent,#ff7a1a);font-weight:650; }
 @media(max-width:440px){.frequency-metrics{grid-template-columns:1fr;}}
 .week-overview summary {font-weight:650;cursor:pointer;}
 .week-overview .stack {margin-top:1rem;}
 .week-day-purpose {padding:.85rem;border:1px solid #ffffff12;border-radius:12px;}
-.week-day-purpose.selected {border-color:#a8e6d070;background:#a8e6d008;}
+.week-day-purpose.selected {border-color:#ff7a1a70;background:#ff7a1a08;}
 .week-day-purpose h3 {margin:.5rem 0;}

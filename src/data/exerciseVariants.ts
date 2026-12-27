@@ -23,6 +23,7 @@ const make = (e: Entry): Exercise => ({
 
 /** Páginas educativas con demostración real comprobadas el 12 de noviembre de 2026. */
 export const extraExercises: Exercise[] = [
+  make({id:"smith-squat",name:"Sentadilla en Smith",muscles:"Cuádriceps · glúteos · abdomen",equipment:["smith"],url:ms+"smith-machine-squat.html",cues:["Ajusta los topes y apoya la barra sobre los trapecios con ambos pies firmes.","Flexiona rodillas y caderas con control. Empuja con todo el pie para volver."],mistakes:["Apoyar la barra en el cuello.","Despegar los talones o dejar que las rodillas se junten."],note:"Anota la resistencia real de la Smith y los discos por lado. Si la desconoces, registra solo los discos y anota la máquina."}),
   make({id:"flat-dumbbell-press",name:"Press plano con mancuernas",muscles:"Pectorales · tríceps · deltoides anterior",url:ms+"dumbbell-bench-press.html",equipment:["dumbbell","bench"],cues:["Apoya pies, glúteos y espalda alta en un banco estable.","Baja las mancuernas con muñecas sobre los codos y empuja dentro de un recorrido cómodo."],mistakes:["Rebotar abajo o forzar el hombro.","Chocar las mancuernas o perder el apoyo del tronco."]}),
   make({id:"seated-dumbbell-shoulder-press",name:"Press de hombros sentado con mancuernas",muscles:"Deltoides anterior y lateral · tríceps",url:ms+"seated-dumbbell-press.html",equipment:["dumbbell","bench"],cues:["Usa un respaldo estable y mantén las costillas controladas.","Empuja las mancuernas arriba con muñecas alineadas y baja lentamente."],mistakes:["Arquear la zona lumbar para terminar.","Forzar un recorrido doloroso o lanzar la carga."]}),
   make({id:"seated-arnold-press",name:"Arnold press sentado",muscles:"Deltoides anterior y lateral · tríceps",url:ms+"seated-arnold-press.html",equipment:["dumbbell","bench"],cues:["Comienza con las mancuernas delante de los hombros y el tronco estable.","Rota y eleva de forma gradual sólo dentro de un rango cómodo."],mistakes:["Forzar la rotación del hombro.","Compensar con un arco lumbar o un impulso."]}),
@@ -53,6 +54,7 @@ export const extraExercises: Exercise[] = [
 
 /** Exactamente dos alternativas por cada ejercicio del catálogo inicial (27 gimnasio + 5 casa). */
 export const exerciseVariants: Record<string, readonly [string, string]> = {
+  "smith-squat": ["hack-squat","goblet-squat"],
   "bench-press": ["flat-dumbbell-press", "push-ups"],
   "lat-pulldown": ["neutral-grip-lat-pulldown", "machine-assisted-pull-up"],
   "incline-dumbbell-press": ["incline-bench-press", "flat-dumbbell-press"],

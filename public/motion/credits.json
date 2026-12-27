@@ -1,0 +1,38 @@
+{
+  "incline-dumbbell-press": {
+    "video": 200,
+    "source": "https://wger.de/media/exercise-video/537/e8987644-a057-43e4-a404-b9794dfe23ad.mp4",
+    "author": "Goulart",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "start": 20.98,
+    "seconds": 3.6,
+    "bytes": 374345,
+    "edition": 1,
+    "review": "visual",
+    "cache": true
+  },
+  "seated-cable-row": {
+    "video": 105,
+    "source": "https://wger.de/media/exercise-video/1117/164a6d0d-dacf-44f3-81f1-8e74a35b0300.mp4",
+    "author": "Goulart",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "start": 7,
+    "seconds": 3.28,
+    "bytes": 313481,
+    "edition": 1,
+    "review": "visual",
+    "cache": true
+  },
+  "smith-squat": {
+    "video": 149,
+    "source": "https://wger.de/media/exercise-video/1747/562c66ec-4428-4fad-9b6f-802270d6f81a.mp4",
+    "author": "Goulart",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "start": 4.86,
+    "seconds": 3.75,
+    "bytes": 276132,
+    "edition": 1,
+    "review": "visual",
+    "cache": true
+  }
+}

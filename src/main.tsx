@@ -10,3 +10,4 @@ if ("serviceWorker" in navigator)
       })
       .catch(() => {});
   });
+import "./v2.css";
