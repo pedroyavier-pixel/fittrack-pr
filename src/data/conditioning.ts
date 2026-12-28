@@ -46,44 +46,44 @@ export interface SessionPhase {
 }
 
 export const cardioActivities: CardioActivity[] = [
-  { id: "beach_tennis", label: "Beach tennis", impact: "high", needsEquipment: "Cancha, paleta y compañía", supportsDistance: false },
-  { id: "walk", label: "Caminata", impact: "low", supportsDistance: true, supportsSteps: true },
-  { id: "run", label: "Correr / trotar", impact: "high", supportsDistance: true, supportsSteps: true },
-  { id: "walk_run", label: "Alternar caminar y trotar", impact: "high", supportsDistance: true, supportsSteps: true },
+  { id: "beach_tennis", label: "Beach Tennis", impact: "high", needsEquipment: "Cancha, paleta y compañía", supportsDistance: false },
+  { id: "walk", label: "Walking", impact: "low", supportsDistance: true, supportsSteps: true },
+  { id: "run", label: "Running / Jogging", impact: "high", supportsDistance: true, supportsSteps: true },
+  { id: "walk_run", label: "Walk-Run Intervals", impact: "high", supportsDistance: true, supportsSteps: true },
   {
-    id: "cycle", label: "Bicicleta", needsEquipment: "Bicicleta estática o bicicleta y entorno seguro",
+    id: "cycle", label: "Cycling", needsEquipment: "Bicicleta estática o bicicleta y entorno seguro",
     impact: "low", supportsDistance: true,
   },
   {
-    id: "elliptical", label: "Elíptica", needsEquipment: "Máquina elíptica",
+    id: "elliptical", label: "Elliptical", needsEquipment: "Máquina elíptica",
     impact: "low", supportsDistance: true,
   },
   {
-    id: "row", label: "Remo en máquina", needsEquipment: "Ergómetro de remo",
+    id: "row", label: "Rowing", needsEquipment: "Ergómetro de remo",
     impact: "low", supportsDistance: true,
     supervision: "Pide orientación de técnica si estás aprendiendo; ajusta la resistencia a tu control.",
   },
   {
-    id: "swim", label: "Natación", needsEquipment: "Piscina o instalación acuática adecuada",
+    id: "swim", label: "Swimming", needsEquipment: "Piscina o instalación acuática adecuada",
     impact: "low", supportsDistance: true,
     supervision: "Requiere saber nadar y un entorno acuático seguro. Si estás aprendiendo, trabaja con un instructor.",
   },
   {
-    id: "stairs", label: "Escaleras / escaladora", needsEquipment: "Escaleras firmes con pasamanos o escaladora",
+    id: "stairs", label: "Stair Climbing", needsEquipment: "Escaleras firmes con pasamanos o escaladora",
     impact: "moderate", supportsDistance: false, supportsSteps: true,
     supervision: "Utiliza el apoyo necesario y un ritmo que permita mantener el equilibrio.",
   },
-  { id: "dance", label: "Baile", impact: "moderate", supportsDistance: false },
+  { id: "dance", label: "Dancing", impact: "moderate", supportsDistance: false },
   {
-    id: "rope", label: "Cuica / saltar la cuerda", needsEquipment: "Cuica, calzado y espacio despejado",
+    id: "rope", label: "Jump Rope", needsEquipment: "Cuica, calzado y espacio despejado",
     impact: "high", supportsDistance: false,
   },
   {
-    id: "hike", label: "Senderismo", needsEquipment: "Calzado y ruta adecuados al terreno y a tu capacidad",
+    id: "hike", label: "Hiking", needsEquipment: "Calzado y ruta adecuados al terreno y a tu capacidad",
     impact: "moderate", supportsDistance: true, supportsSteps: true,
   },
   {
-    id: "adaptive", label: "Cardio adaptado", needsEquipment: "Según la adaptación acordada con el profesional",
+    id: "adaptive", label: "Adaptive Cardio", needsEquipment: "Según la adaptación acordada con el profesional",
     impact: "low", supportsDistance: false,
     supervision: "Con movilidad reducida, acuerda modalidad, apoyos y esfuerzo con un profesional cualificado. La opción adaptada requiere valoración individual.",
   },
@@ -180,8 +180,14 @@ export const effortLevels = [
   { id: "vigorous", label: "Vigoroso", rpeMin: 7, rpeMax: 8, talkTest: "Solo unas pocas palabras antes de pausar para respirar." },
 ];
 
-/** Conserva etiquetas legibles para registros anteriores a este catálogo. */
+/** Conserva el título guardado para actividades fuera del catálogo actual. */
+export function savedCardioLabel(kind: string, title?: string): string {
+  if (kind === "mobility" || cardioActivities.some((activity) => activity.id === kind))
+    return cardioLabel(kind);
+  return title || kind || "Cardio";
+}
+
 export function cardioLabel(kind: string): string {
-  if (kind === "mobility") return "Movilidad";
+  if (kind === "mobility") return "Mobility";
   return cardioActivities.find((activity) => activity.id === kind)?.label || kind || "Cardio";
 }

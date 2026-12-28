@@ -613,7 +613,7 @@ export const exercises: Exercise[] = [
 exercises.push(
   {
     id: "chair-squat",
-    name: "Sentadilla a silla",
+    name: "Chair Squat",
     muscles: "Cuádriceps · glúteos · estabilizadores del tronco",
     sets: 3,
     minReps: 8,
@@ -637,7 +637,7 @@ exercises.push(
   },
   {
     id: "glute-bridge",
-    name: "Puente de glúteos",
+    name: "Glute Bridge",
     muscles: "Glúteos · isquiotibiales · abdomen",
     sets: 3,
     minReps: 10,
@@ -660,7 +660,7 @@ exercises.push(
   },
   {
     id: "wall-push-up",
-    name: "Flexión en pared",
+    name: "Wall Push-Ups",
     muscles: "Pectorales · tríceps · deltoides anterior · abdomen",
     sets: 3,
     minReps: 6,
@@ -685,7 +685,7 @@ exercises.push(
   },
   {
     id: "dumbbell-row",
-    name: "Remo con mancuerna a un brazo",
+    name: "Dumbbell Row",
     muscles: "Dorsales · espalda media y alta · bíceps · abdomen",
     sets: 3,
     minReps: 8,
@@ -710,7 +710,7 @@ exercises.push(
   },
   {
     id: "dumbbell-rdl",
-    name: "Peso muerto rumano con mancuernas",
+    name: "Dumbbell Romanian Deadlift",
     muscles: "Isquiotibiales · glúteos · erectores espinales · abdomen",
     sets: 3,
     minReps: 8,

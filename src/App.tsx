@@ -21,6 +21,7 @@ import {
   RefreshCw,
   LogOut,
 } from "lucide-react";
+import { clearDeviceData } from "./lib/deviceData";
 import { supabase } from "./lib/client";
 import { disablePush } from "./lib/push";
 import { FitStore, useStore } from "./lib/store";
@@ -56,14 +57,27 @@ export default function App() {
   const [session, setSession] = useState<Session | null>();
   const [error, setError] = useState("");
   useEffect(() => {
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) setError(error.message);
-      setSession(data.session);
+    let current: string | undefined;
+    let initialized = false;
+    const update = (next: Session | null) => {
+      if (current && current !== next?.user.id) clearDeviceData(current);
+      current = next?.user.id;
+      setSession(next);
+    };
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      initialized = true;
+      setError("");
+      update(next);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) =>
-      setSession(s),
-    );
-    return () => data.subscription.unsubscribe();
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (initialized) return;
+      if (error) setError("No se pudo recuperar la sesión. Vuelve a entrar.");
+      update(data.session);
+    });
+    return () => {
+      initialized = true;
+      data.subscription.unsubscribe();
+    };
   }, []);
   if (session === undefined)
     return (
@@ -212,11 +226,7 @@ export function FitTrackShell({
       setNotice("No se pudo cerrar sesión. Inténtalo de nuevo.");
       return;
     }
-    localStorage.removeItem(store.key);
-    localStorage.removeItem("ft-steps:" + store.userId);
-    localStorage.removeItem("ft-push:" + store.userId);
-    localStorage.removeItem("ft-push:" + store.userId + ":test");
-    localStorage.removeItem(`fittrack-rest:${store.userId}`);
+    clearDeviceData(store.userId);
   }
   if (!store.hydrated && !store.list("user_profiles").length)
     return (

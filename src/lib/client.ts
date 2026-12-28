@@ -1,9 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
+import { defaultProject } from "./project";
 export const projectUrl =
   import.meta.env.MODE === "demo"
     ? "http://127.0.0.1:1"
-    : import.meta.env.VITE_SUPABASE_URL ||
-      "https://rdomgmmqmkczdaxnmqos.supabase.co";
+    : import.meta.env.VITE_SUPABASE_URL || defaultProject;
 export const supabase = createClient(
   projectUrl,
   import.meta.env.MODE === "demo"
@@ -11,6 +11,16 @@ export const supabase = createClient(
     : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
         "sb_publishable_DdbP-vdUMTY-tlLgFp0k_w_uU4jecdb",
   {
+    global: {
+      // La caché para uso sin conexión se gestiona por cuenta en FitStore.
+      fetch: (request, init) =>
+        fetch(request, {
+          ...init,
+          cache: "no-store",
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+        }),
+    },
     auth: {
       persistSession: true,
       autoRefreshToken: true,

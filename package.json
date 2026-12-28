@@ -7,10 +7,10 @@
     "rig:refine": "python3 scripts/refine-rig.py .qa/rig/FitTrack-Lat.glb && node --experimental-strip-types scripts/fit-lat.mjs",
     "rig:export": "node scripts/export-library.mjs",
     "demo": "node scripts/preview.mjs",
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build && node scripts/build-sw.mjs",
     "test": "vitest run",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.100.1",
@@ -28,9 +28,9 @@
     "@types/react-dom": "19.2.3",
     "@types/three": "0.180.0",
     "@vitejs/plugin-react": "5.1.4",
-    "jsdom": "26.1.0",
+    "jsdom": "31.3.0",
     "typescript": "5.9.3",
-    "vite": "7.3.1",
-    "vitest": "4.0.18"
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
   }
 }

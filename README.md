@@ -1,6 +1,8 @@
 # FitTrack PR
 
-## FitTrack 2.0 en revisión
+## FitTrack 2.0
+
+Los 73 movimientos se muestran en inglés. La biblioteca admite búsquedas en español e inglés. Los nombres de sesiones previas se resuelven por identificador sin reescribir los registros.
 
 En esta rama, ejecuta `npm ci` y `npm run demo`. Abre [la vista previa local](http://127.0.0.1:4173/fittrack-pr/) con datos ficticios. Se puede reiniciar desde Perfil. La demo no usa una cuenta real. El desarrollo normal con `npm run dev` sí se conecta al proyecto configurado.
 
@@ -15,7 +17,7 @@ Aplicación personal de entrenamiento, nutrición y progreso en español. React 
 ## Usar la aplicación
 
 1. Abre https://pedroyavier-pixel.github.io/fittrack-pr/.
-2. Crea tu cuenta con tu correo y una contraseña de al menos 8 caracteres. Confirma el correo y entra. También puedes solicitar un enlace de acceso.
+2. Crea tu cuenta con tu correo y una contraseña de al menos 12 caracteres. Confirma el correo y entra. También puedes solicitar un enlace de acceso.
 3. En **Ajustes**, revisa fecha de inicio, unidades, objetivos y programa semanal.
 4. **Hoy** muestra el día de Puerto Rico. **Entrenar** inicia o recupera tu sesión. **Comidas** registra gramos reales. **Historial** consulta y edita cualquier fecha. **Progreso** guarda peso, cintura y fotos privadas.
 5. En Safari de iPhone: Compartir → Añadir a pantalla de inicio. La primera carga y el inicio de sesión necesitan conexión. Abre la app conectada una vez para precargar los archivos.
@@ -46,11 +48,17 @@ El proyecto de Supabase `fittrack-pr` ya está creado. El esquema usa el prefijo
 Para una instalación nueva:
 
 1. Crea un proyecto Supabase.
-2. Aplica la migración de `supabase/migrations/` una sola vez mediante Supabase CLI o ejecuta `supabase/schema.sql` una vez en el editor SQL. El script crea tablas nuevas; no lo ejecutes de nuevo sobre una instalación ya creada.
+2. Aplica en orden las migraciones de `supabase/migrations/` mediante Supabase CLI. El archivo `supabase/schema.sql` solo recoge el esquema inicial. Evita repetir la creación de tablas sobre una instalación ya creada.
 3. En Authentication → URL Configuration, configura **Site URL** como la URL final de Pages con barra final y añade esa misma URL a Redirect URLs. Para desarrollo puedes añadir `http://localhost:5173/fittrack-pr/`.
 4. Mantén habilitado el proveedor Email y la confirmación del correo. Para enviar correos a otras cuentas con fiabilidad configura un SMTP propio según los límites de tu plan; la app no contiene un proveedor de envío de terceros.
 5. Usa la clave publishable del proyecto en las variables de entorno.
 6. Comprueba Security Advisor y las pruebas RLS de `supabase/tests/` antes de usar datos reales.
+
+## Privacidad y despliegue
+
+La app usa una clave pública. Las políticas RLS de Supabase controlan el acceso a los datos. La migración `fittrack_least_privilege` limita los permisos de las tablas y elimina concesiones automáticas para nuevas tablas y secuencias. Para cada nueva función, revoca `EXECUTE` a `PUBLIC` y concede solo los permisos necesarios. Las pruebas transaccionales en `supabase/tests/` se revierten al terminar.
+
+La compilación valida la clave del cliente y el origen de Supabase. La política CSP restringe scripts y conexiones. El service worker guarda los recursos de la app y los modelos. El navegador mantiene la sesión y una copia local por cuenta para trabajar sin conexión. En un dispositivo compartido, sincroniza y cierra sesión desde el perfil. Si caduca una sesión con cambios pendientes, estos permanecen disponibles en el dispositivo para sincronizarlos al volver a entrar.
 
 ## Publicación en GitHub Pages
 

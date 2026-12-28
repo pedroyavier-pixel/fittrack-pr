@@ -43,6 +43,7 @@ export function exerciseLibrary(store: FitStore): Exercise[] {
       (r) => (r.data.key || r.data.exerciseId || r.data.id) === e.id,
     )?.data,
     id: e.id,
+    name: e.name,
   }));
 }
 export function planFor(store: FitStore, day: number): WorkoutDay {

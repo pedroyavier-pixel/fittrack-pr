@@ -1,4 +1,13 @@
 import { type MotionId } from "./catalog";
+import {
+  counterweight,
+  ezCurl,
+  latPull,
+  lowRow,
+  ropeStation,
+  smithSquat,
+  stirrup,
+} from "./stations";
 import { Gear } from "./gear";
 import {
   along,
@@ -45,6 +54,25 @@ export function phase(t: number, peak = 0.43) {
   const smooth = ramp * 0.64 + u * u * u * (10 + u * (-15 + 6 * u)) * 0.36;
   return smooth + (drive ? 0.068 : -0.028) * smooth * (1 - smooth);
 }
+// Heel-to-toe support envelope measured on the supplied foot in metres.
+// The contact rolls forward as the heel lifts on a step or tilted plate.
+const sole = [
+  [0.0821, 0.053],
+  [0.0838, 0.0833],
+  [0.0833, 0.1409],
+  [0.0828, 0.149],
+  [0.0753, 0.1958],
+  [0.0735, 0.2034],
+  [0.0711, 0.2093],
+  [0.0679, 0.2143],
+  [0.0647, 0.2167],
+  [0.0594, 0.217],
+];
+function forefoot(pitch: number) {
+  const c = Math.cos(rad(pitch)),
+    s = Math.sin(rad(pitch));
+  return Math.max(...sole.map(([height, z]) => height * c + z * s));
+}
 export function action(id: MotionId, b: Pose, g: Gear): Action {
   function sequence(
     duration: number,
@@ -54,7 +82,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
   ) {
     return { duration, frame, pose: (t: number) => draw(phase(t, peak), t) };
   }
-  const feet = (spread = 0.15, z = 0, y = 0.08, aperture = 0) => {
+  const feet = (spread = 0.15, z = 0, y = 0.084, aperture = 0) => {
     for (const s of sides)
       b.leg(s, v(s * spread, y, z), v(s * aperture, 0, 1), 0, aperture * 32);
   };
@@ -62,10 +90,10 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
     b.trunk(y, z, angle);
     feet();
   };
-  const seated = (back = true, y = 0.558, pitch = back ? -6 : 0) => {
+  const seated = (back = true, y = 0.626, pitch = back ? -16.7 : 0) => {
     b.trunk(y, 0, pitch, 0, -pitch * 0.48);
-    feet(0.162, 0.457);
-    g.seat(y, 0, back);
+    feet(0.208, 0.472);
+    g.adjustable(v(0, 0, back ? -0.149 : -0.205), back ? 73.3 : 0);
   };
   const relaxed = (s: Side, offset = 0, weight = false) => {
     const p = b.arm(
@@ -77,10 +105,6 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
     );
     if (weight) g.weight(p, Z);
   };
-  function handles(a: Point, z: number, y: number) {
-    for (const s of sides) g.bar(v(0.09 * s, y, z), Z, 0.165, 0.015, "rubber");
-    g.bar(a, X, 0.19, 0.013);
-  }
   function goblet() {
     const p = plus(
       b.point("neck"),
@@ -88,25 +112,31 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
     );
     g.weight(p, Y);
     for (const s of sides)
-      b.arm(s, plus(p, v(0.08 * s, 0.09, 0)), v(0.2 * s, -1, 0.1), v(0, 0, s));
+      b.arm(
+        s,
+        plus(p, v(0.0805 * s, 0.116, 0)),
+        v(0.2 * s, -1, 0.1),
+        v(0, 0, s),
+      );
   }
   function press(incline: number, dumbbells: boolean, triceps = false) {
     const pitch = incline - 90,
-      hip = 0.565;
+      hip = incline ? 0.626 : 0.617;
     return sequence(
       triceps ? 3.42 : incline ? 4.08 : dumbbells ? 3.82 : 4.22,
-      shot(1.91, 0.748, -0.109, 53, 17, dumbbells ? 1.94 : 2.16),
+      shot(
+        incline ? 2.15 : 1.96,
+        incline ? 0.88 : 0.8,
+        -0.126,
+        53,
+        14,
+        dumbbells ? 2.07 : 2.44,
+      ),
       (f) => {
-        b.trunk(hip, 0, pitch);
-        feet(0.256, 0.437);
-        const up = turn(Y, pitch);
-        g.bench(
-          plus(plus(v(0, hip, 0), up, 0.402), turn(Z, pitch), -0.154),
-          1.115,
-          incline,
-          0.3,
-        );
-        g.bench(v(0, 0.408, 0.112), 0.324, 0, 0.33, false);
+        b.trunk(hip, 0, pitch, incline ? 0 : -6.8, incline ? 0 : 8);
+        feet(0.279, 0.421);
+        const bench = g.adjustable(v(0, 0, incline ? -0.017 : -0.141), incline);
+        bench.node("G_Seat").scale.y = incline ? 0.82 : 0.76;
         if (!dumbbells)
           for (const s of sides) {
             g.rod(
@@ -127,7 +157,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           const shoulder = b.point("upper_arm", s);
           if (triceps) {
             const a = plus(shoulder, v(0.032 * s, 0.335, -0.045));
-            const grip = plus(a, turn(v(0, 0.365, 0), -106 * (1 - f)));
+            const grip = plus(a, turn(v(0, 0.362, 0), -106 * (1 - f)));
             const axis = turn(v(0, 0, -s), -106 * (1 - f));
             const p = b.arm(s, grip, v(s * 0.08, 1, 1), axis);
             g.weight(p, axis);
@@ -137,7 +167,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
               s,
               v(
                 s * x,
-                shoulder.y + 0.219 + f * (dumbbells ? 0.48 : 0.455),
+                shoulder.y + 0.219 + f * (dumbbells ? 0.48 : 0.449),
                 shoulder.z + 0.187 - 0.177 * f - 0.023 * Math.sin(f * Math.PI),
               ),
               v(s, -0.37, 0.76),
@@ -164,11 +194,11 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
             arnold ? 18 * (1 - f) : 4 + 4 * Math.sin(f * Math.PI),
           );
           const start = arnold
-            ? v(0.188 * s, 1.185, 0.294)
-            : v(0.459 * s, 1.256, 0.125);
+            ? v(0.188 * s, 1.185, 0.196)
+            : v(0.459 * s, 1.256, 0.034);
           const grip = along(
             start,
-            v(s * (machine ? 0.318 : 0.211), 1.837, -0.014),
+            v(s * (machine ? 0.318 : 0.211), 1.856, -0.114),
             f,
           );
           grip.x += s * (machine ? 0.009 : 0.047) * Math.sin(f * Math.PI);
@@ -187,7 +217,10 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           if (machine) {
             const pivot = v(s * 0.5, 1.238, -0.445);
             g.rod(v(pivot.x, 0.025, pivot.z), pivot, 0.033, "iron");
-            g.rod(pivot, plus(p, X, s * 0.145), 0.023);
+            const link = plus(p, X, s * 0.145);
+            g.rod(pivot, link, 0.023);
+            g.horn(along(pivot, link, 0.61), s);
+            g.bar(v(pivot.x, 0.034, -0.15), Z, 0.918, 0.035, "rubber");
             g.bar(p, X, 0.28, 0.019, "rubber");
           } else g.weight(p, axis);
         }
@@ -199,7 +232,14 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
       sit = style === "bench";
     return sequence(
       cable ? 3.83 : sit ? 3.61 : 3.49,
-      shot(sit ? 1.62 : 2.05, sit ? 0.762 : 0.94, 0, cable ? -11 : 15, 6, 2.22),
+      shot(
+        sit ? 1.62 : 2.05,
+        sit ? 0.762 : 0.94,
+        0,
+        cable ? 21 : 15,
+        6,
+        cable ? 2.86 : 2.22,
+      ),
       (f) => {
         if (sit) seated(false);
         else standing();
@@ -214,9 +254,9 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
             rad(-s * 10),
           );
           const grip = plus(
-            plus(b.point("upper_arm", s), dir, 0.668),
+            plus(b.point("upper_arm", s), dir, cable ? 0.619 : 0.668),
             Z,
-            0.099 + 0.014 * Math.sin(f * Math.PI),
+            (cable ? 0.224 : 0.099) + 0.014 * Math.sin(f * Math.PI),
           );
           // Let the forearm turn as the elbow leads in the scapular plane.
           const axis = turn(
@@ -225,13 +265,8 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
             Y,
           );
           const p = b.arm(s, grip, v(0.2 * s, 0.22, -1), axis);
-          if (cable) {
-            g.bar(p, axis, 0.146, 0.015, "rubber");
-            const join = plus(p, v(-0.08, -0.048, 0.015));
-            for (const sign of sides)
-              g.rod(plus(p, axis, 0.068 * sign), join, 0.006);
-            g.pulley(v(-0.61, 0.099, 0.338), join);
-          } else g.weight(p, axis);
+          if (cable) stirrup(g, p, axis, v(-0.86, 0.194, 0.34));
+          else g.weight(p, axis);
         }
       },
     );
@@ -244,34 +279,20 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
         standing();
         for (const s of sides) {
           const elbow = v(
-            s * (type === "ez" ? 0.225 : 0.274),
+            s * (type === "ez" ? 0.225 : 0.308),
             1.13 + 0.007 * f,
-            0.012 + 0.022 * f * f,
+            (type === "regular" ? 0.136 : 0.078) -
+              (type === "regular" ? 0.097 : 0.035) * f * f,
           );
-          const grip = plus(elbow, turn(v(0, -0.36, 0), -13 - 118 * f));
+          const grip = plus(
+            elbow,
+            turn(
+              v(0, type === "regular" ? -0.328 - 0.026 * f : -0.354, 0),
+              -13 - 118 * f,
+            ),
+          );
           if (type === "ez") {
-            const p = b.arm(
-              s,
-              grip,
-              v(s * 0.14, 0, -1),
-              turn(v(-1), -s * 19, Y),
-            );
-            if (s === 1) {
-              for (const sign of sides) {
-                const mid = v(0, p.y, p.z);
-                const path = [
-                  v(0, 0, -0.026),
-                  v(0.135 * sign, 0, -0.032),
-                  v(0.316 * sign, 0, 0.032),
-                  v(0.374 * sign, 0, -0.005),
-                  v(0.578 * sign, 0, -0.005),
-                ];
-                for (let i = 1; i < path.length; i++)
-                  g.rod(plus(mid, path[i - 1]), plus(mid, path[i]), 0.015);
-                g.bar(plus(mid, X, 0.477 * sign), X, 0.048, 0.126, "rubber");
-                g.bar(plus(mid, X, 0.507 * sign), X, 0.013, 0.048);
-              }
-            }
+            if (s === 1) ezCurl(g, b, grip.setX(0));
           } else {
             const axis =
               type === "hammer" ? turn(v(0, 0, -s), -13 - 118 * f) : v(-1);
@@ -287,10 +308,9 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
       fly ? 3.75 : 4.06,
       shot(1.98, 0.854, 0.18, fly ? 148 : 127, 17, fly ? 2.27 : 1.87),
       (f) => {
-        b.trunk(0.762, 0, 53, 0, -12);
-        feet(0.241, -0.433);
-        const chest = plus(v(0, 0.762), turn(Y, 53), 0.297);
-        g.bench(plus(chest, turn(Z, 53), 0.157), 0.815, -37, 0.288);
+        b.trunk(0.737, 0, 53, 0, -12);
+        feet(0.304, -0.479);
+        g.adjustable(v(0, 0, -0.095), 37, 180);
         for (const s of sides) {
           b.lift(s, 0, 13 - 23 * f);
           const a = b.point("upper_arm", s);
@@ -317,7 +337,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
         0.13,
         35,
         9,
-        wide ? 1.97 : 1.68,
+        wide ? 2.43 : 2.35,
       ),
       (f) => {
         if (kneel) {
@@ -326,32 +346,42 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           b.leg(-1, v(-0.14, 0.076, -0.407), v(0, -1, 0.04), 169);
           b.leg(
             1,
-            wide ? v(0.823, 0.08, 0) : v(0.157, 0.08, 0.471),
+            wide ? v(0.823, 0.084, 0) : v(0.157, 0.084, 0.471),
             wide ? v(1, 1, 0) : Z,
             0,
             wide ? 48 : 0,
           );
         } else {
           b.trunk(0.919);
-          feet(0.252, 0, 0.08, 0.22);
+          feet(0.252, 0, 0.084, 0.22);
         }
-        const p = plus(b.point("chest"), v(0, 0.123, 0.205 + f * 0.455));
+        const p = plus(b.point("chest"), v(0, 0.123, 0.205 + f * 0.444));
         for (const s of sides)
-          b.arm(s, plus(p, X, s * 0.045), v(0.7 * s, -1, -0.27), X);
-        g.bar(p, X, 0.205, 0.016, "rubber");
-        g.pulley(v(-0.735, p.y, 0.359), plus(p, X, -0.09));
+          b.arm(s, plus(p, Y, s * 0.041), v(0.67 * s, -1, -0.27), v(0, -s, 0));
+        stirrup(g, p, Y, v(-0.99, p.y, 0.05));
       },
     );
   }
   function reverse(machine: boolean) {
     return sequence(
       machine ? 3.7 : 4.02,
-      shot(machine ? 1.7 : 2.08, machine ? 0.796 : 0.94, 0, 166, 9, 2.15),
+      shot(
+        machine ? 1.7 : 2.08,
+        machine ? 0.796 : 0.94,
+        0,
+        166,
+        9,
+        machine ? 2.15 : 2.92,
+      ),
       (f) => {
         if (machine) {
           seated(false);
           g.box(v(0, 0.973, 0.182), v(0.244, 0.31, 0.064));
           g.rod(v(0, 0.05, 0.8), v(0, 1.574, 0.8), 0.033, "iron");
+          const cam = v(0, 1.61, 0.838 - 0.36 * f);
+          g.rod(v(0, 1.57, 0.8), cam, 0.021);
+          g.bar(cam, X, 0.078, 0.033, "rubber");
+          counterweight(g, cam, false);
         } else standing();
         for (const s of sides) {
           b.lift(s, 0, 10 - 17 * f);
@@ -366,12 +396,12 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
             v(0.9 * s, -0.86, -0.85),
             v(0, -s, 0),
           );
-          g.bar(p, Y, 0.244, 0.018, "rubber");
           if (machine) {
+            g.bar(p, Y, 0.244, 0.018, "rubber");
             const pivot = v(0.31 * s, 1.575, 0.54);
             g.rod(v(0, 1.575, 0.8), pivot, 0.03, "iron");
             g.rod(pivot, plus(p, Y, 0.11), 0.021);
-          } else g.pulley(v(-s * 0.816, 1.44, 1.12), p);
+          } else stirrup(g, p, Y, v(-s * 0.868, 1.47 + s * 0.064, 1.247), s);
         }
       },
     );
@@ -424,47 +454,42 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
       const over = id === "overhead-triceps-extension";
       return sequence(
         over ? 3.98 : 3.36,
-        shot(over ? 2.38 : 2.1, over ? 1.12 : 0.974, 0.032, over ? 65 : 44, 5),
+        shot(
+          over ? 2.38 : 2.1,
+          over ? 1.12 : 0.974,
+          0.032,
+          over ? 63 : 52,
+          5,
+          2.34,
+        ),
         (f) => {
           if (over) {
             b.trunk(0.897, 0, 17, 0, -10);
-            for (const s of sides) b.leg(s, v(0.178 * s, 0.08, 0.239 * s));
+            for (const s of sides) b.leg(s, v(0.178 * s, 0.084, 0.239 * s));
           } else standing(8);
           const joint = over ? v(0.19, 1.727, 0.287) : v(0.224, 1.128, 0.139);
           const p = over
             ? plus(joint, turn(v(0, 0.362, 0), -84 + 109 * f))
             : plus(joint, turn(v(0, -0.36, 0), -107 + 95 * f));
-          const join = plus(
-            v(0, p.y, p.z),
-            over ? v(0, 0.058, -0.139) : v(0, 0.157, 0.05),
+          if (over) for (const s of sides) b.lift(s, 14);
+          ropeStation(
+            g,
+            b,
+            p.setX(0),
+            over ? v(0, 1.56, -0.93) : v(0, 1.939, 0.951),
+            over ? 0.21 + 0.65 * f : 0.14 + 0.79 * f,
+            over ? v(0.2, 1, 0.6) : v(0.36, -0.2, -1),
+            over ? 0.548 : 0.493,
           );
-          for (const s of sides) {
-            if (over) b.lift(s, 14);
-            const hand = v((0.097 + 0.096 * f) * s, p.y, p.z);
-            const handle = turn(
-              v(0, 0, -s),
-              over ? -84 + 109 * f : -107 + 95 * f,
-            );
-            const grip = b.arm(
-              s,
-              hand,
-              over ? v(s * 0.2, 1, 0.6) : v(s * 0.36, -0.2, -1),
-              handle,
-            );
-            const end = plus(grip, handle, s * 0.065);
-            g.rod(plus(grip, handle, -s * 0.056), end, 0.014, "rubber");
-            g.rod(end, join, 0.012, "rubber");
-            g.orb(plus(grip, handle, -s * 0.056), 0.025);
-          }
-          g.pulley(over ? v(0, 2.14, -0.619) : v(0, 2.113, 0.66), join);
         },
       );
     }
     case "dumbbell-row":
       return sequence(3.93, shot(1.69, 0.794, 0.182, 119, 12), (f) => {
         b.trunk(0.834, 0, 56, 0, -14);
-        for (const s of sides) b.leg(s, v(s * 0.191, 0.08, -0.165 * s));
-        g.bench(v(-0.252, 0.456, 0.471), 0.578, 0, 0.31);
+        for (const s of sides)
+          b.leg(s, v(s > 0 ? 0.191 : -0.465, 0.084, -0.165 * s));
+        g.adjustable(v(-0.252, 0, 0.662), 0, 180, 0.4985);
         b.arm(
           -1,
           v(-0.246, 0.52415, 0.544),
@@ -483,44 +508,26 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
         g.weight(p, Z);
       });
     case "seated-cable-row":
-      return sequence(4.03, shot(1.67, 0.794, 0.386, 126, 13, 1.94), (f) => {
-        b.trunk(0.482, 0, 4 - 8 * f);
-        g.seat(0.482);
+      return sequence(4.03, shot(2.48, 1.08, 0.506, 119, 10, 3.12), (f) => {
+        b.trunk(0.539, 0, 4 - 8 * f);
+        g.adjustable(v(0, 0, -0.186), 0, 0, 0.369);
         for (const s of sides) {
           b.leg(s, v(0.157 * s, 0.226, 0.768), Y, -69);
           g.box(v(s * 0.16, 0.207, 0.84), v(0.22, 0.344, 0.045), -21, "iron");
           b.lift(s, 0, 11 - 21 * f);
         }
         const p = v(0, 0.891 - 0.107 * f, 0.706 - 0.518 * f);
-        for (const s of sides) {
-          const at = plus(p, X, 0.09 * s);
-          b.arm(s, at, v(0.271 * s, -0.26, -1), v(0, -s, 0));
-          g.bar(at, Y, 0.166, 0.015, "rubber");
-          for (const sign of sides)
-            g.rod(plus(at, Y, 0.078 * sign), plus(p, Z, 0.074), 0.009);
-        }
-        g.pulley(v(0, 0.379, 1.09), plus(p, Z, 0.075));
+        lowRow(g, b, p);
       });
-    case "neutral-grip-lat-pulldown":
-      return sequence(4.15, shot(2.19, 1.01, 0.076, 146, 6), (f) => {
-        seated(false, 0.558, -9);
-        g.pad(v(0, 0.688, 0.313));
-        const p = v(0, 1.75 - 0.703 * f, 0.167);
-        for (const s of sides) {
-          b.lift(s, 16 - 19 * f, 4);
-          b.arm(s, plus(p, X, 0.09 * s), v(0.39 * s, -1, -0.16), v(0, 0, s));
-        }
-        handles(plus(p, Y, 0.076), p.z, p.y);
-        for (const s of sides)
-          g.rod(
-            plus(p, v(0.09 * s, 0, 0.071)),
-            plus(p, v(0.09 * s, 0.076, 0)),
-            0.014,
-          );
-        g.rod(plus(p, Y, 0.076), v(0, 2.082, 0.167), 0.006, "cable");
-        g.rod(v(0, 2.082, 0.167), v(0, 2.082, 0.79), 0.041, "iron");
-        g.rod(v(0, 0, 0.79), v(0, 2.082, 0.79), 0.041, "iron");
-      });
+    case "lat-pulldown":
+    case "neutral-grip-lat-pulldown": {
+      const neutral = id !== "lat-pulldown";
+      return sequence(
+        neutral ? 4.15 : 4,
+        shot(2.58, 1.14, 0.352, neutral ? 137 : 159, 7, 1.91),
+        (f) => latPull(g, b, f, neutral),
+      );
+    }
     case "machine-assisted-pull-up":
       return sequence(4.39, shot(2.29, 1.409, 0, 157, 4, 1.71), (f) => {
         const y = 0.985 + 0.582 * f;
@@ -530,7 +537,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
         for (const s of sides) {
           b.lift(s, 14 - 14 * f);
           b.leg(s, v(0.136 * s, y - 0.48, -0.421), down, 64);
-          b.arm(s, v(0.369 * s, 2.193, 0.107), v(s, -0.27, -0.46), X);
+          b.arm(s, v(0.298 * s, 2.199, 0.107), v(s, -0.27, -0.46), X);
           g.rod(
             v(s * 0.618, 0.02, 0.48),
             v(s * 0.618, 2.193, 0.48),
@@ -539,12 +546,14 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           );
           g.rod(
             v(s * 0.618, 2.193, 0.48),
-            v(s * 0.618, 2.193, 0.107),
+            v(s * 0.557, 2.093, 0.107),
             0.034,
             "iron",
           );
         }
-        g.bar(v(0, 2.193, 0.107));
+        const pull = g.kit.get("lat-wide").place(v(0, 2.265, 0.107));
+        pull.node("G_Root").visible = false;
+        counterweight(g, v(0, y - 0.531, 0.48), true);
         g.rod(v(0, 0.03, 0.48), v(0, 1.106, 0.48), 0.043, "iron");
       });
     case "push-ups":
@@ -557,7 +566,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           : shot(1.286, 0.475, -0.119, 61, 19, 2.18),
         (f) => {
           const angle = wall ? 4 + 14 * f : 70 + 14 * f;
-          const base = wall ? v(0, 0.08, 0) : v(0, 0.183, -0.89);
+          const base = wall ? v(0, 0.084, 0) : v(0, 0.183, -0.89);
           const hip = plus(base, turn(Y, angle), 0.852);
           b.trunk(hip.y, hip.z, angle);
           if (wall) g.box(v(0, 0.956, 0.768), v(1.1, 1.912, 0.05), 0, "glass");
@@ -596,9 +605,12 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           hack ? -0.121 : 0,
           chair ? 61 : hack ? 57 : 38,
           8,
-          smith ? 1.91 : 1.62,
+          smith ? 2.58 : hack ? 2.02 : 1.62,
         ),
-        (f) => {
+        (phaseValue, t) => {
+          const f = smith
+            ? phase(Math.min(1, Math.max(0, (t - 0.081) / 0.838)), 0.536)
+            : phaseValue;
           const pitch = hack
             ? -32
             : chair
@@ -619,9 +631,16 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           if (hack) {
             const axis = turn(Y, pitch);
             for (const s of sides) {
-              b.leg(s, v(0.19 * s, 0.164, 0.17), v(0.18 * s, 0, 1), -18, 8);
+              b.leg(s, v(0.19 * s, 0.173, 0.17), v(0.18 * s, 0, 1), -18, 8);
               const p = plus(v(0.35 * s, 0.465, -0.075), axis, -0.34);
               g.rod(p, plus(p, axis, 1.63), 0.03, "iron");
+              const mount = plus(v(0.35 * s, y, z), axis, 0.273);
+              const rail = plus(p, axis, axis.dot(mount.clone().sub(p)));
+              g.rod(rail, mount, 0.031, "iron");
+              g.rod(rail, plus(rail, X, -0.21 * s), 0.026, "iron");
+              g.horn(rail, s, 0.151);
+              g.bar(v(p.x, 0.035, -0.247), Z, 1.67, 0.035, "rubber");
+              g.rod(plus(p, axis, 1.63), v(p.x, 0.035, -1.009), 0.027, "iron");
               g.pad(
                 plus(v(0.185 * s, y, z), axis, 0.597),
                 turn(Z, pitch),
@@ -651,31 +670,9 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
               0.36,
               false,
             );
-          } else feet(0.213, smith ? 0.099 : 0, 0.08, 0.25);
+          } else feet(0.213, smith ? 0.099 : 0, 0.084, 0.25);
           if (smith) {
-            const p = plus(b.point("neck"), turn(v(0, -0.041, -0.114), pitch));
-            p.z = -0.119;
-            g.weight(p, X, true);
-            // A sliding bushing follows the bar on each fixed guide.
-            g.box(v(0, 1.934, p.z), v(1.252, 0.072, 0.098), 0, "iron");
-            g.box(v(0, 0.044, p.z - 0.382), v(1.22, 0.079, 0.068), 0, "iron");
-            for (const s of sides) {
-              const x = 0.56 * s;
-              g.rod(v(x, 0.03, p.z), v(x, 1.917, p.z), 0.018);
-              g.box(v(x, 0.039, p.z), v(0.085, 0.076, 0.984), 0, "iron");
-              g.box(v(x, 0.985, p.z - 0.382), v(0.076, 1.88, 0.07), 0, "iron");
-              g.box(v(x, 1.91, p.z - 0.185), v(0.082, 0.066, 0.466), 0, "iron");
-              g.rod(
-                v(x, 0.044, p.z - 0.449),
-                v(x, 0.784, p.z - 0.119),
-                0.028,
-                "iron",
-              );
-              g.bar(v(x, p.y, p.z), Y, 0.139, 0.038, "pad");
-              g.bar(v(x, p.y + 0.063, p.z), Y, 0.014, 0.039, "steel");
-              g.bar(v(x, 0.83, p.z), Y, 0.052, 0.042, "trim");
-              b.arm(s, plus(p, X, s * 0.412), v(s, -1, -0.48), X);
-            }
+            smithSquat(g, b, pitch, f, ease(Math.min(t, 1 - t) / 0.076));
           } else if (chair) {
             g.seat(0.544, -0.426, true);
             for (const s of sides)
@@ -708,12 +705,12 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           const y = 0.93 - 0.086 * step - 0.33 * low;
           const z = walk ? -0.248 * step : -0.044;
           b.trunk(y, z, 7 + 9 * low, 0, -7);
-          b.leg(1, v(0.15, 0.08, walk ? 0 : 0.244), Z);
+          b.leg(1, v(0.15, 0.084, walk ? 0 : 0.244), Z);
           const ankle = elevated
-            ? v(-0.133, 0.418, -0.671)
+            ? v(-0.133, 0.448 + forefoot(108), -0.664)
             : v(
                 -0.14,
-                0.08 + 0.112 * step + 0.087 * Math.sin(step * Math.PI),
+                forefoot(64 * step) + 0.057 * Math.sin(step * Math.PI),
                 (walk ? -0.798 : -0.54) * step,
               );
           b.leg(
@@ -722,7 +719,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
             v(0, -step, 1 - 0.71 * step),
             elevated ? 108 : step * 64,
           );
-          if (elevated) g.bench(v(-0.11, 0.209, -0.682), 0.318, 0, 0.48);
+          if (elevated) g.adjustable(v(0.312, 0, -0.8), 0, 90);
           if (style === "split") goblet();
           else for (const s of sides) relaxed(s);
         },
@@ -744,19 +741,20 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
             0,
             single ? 0.096 * f : 0,
           );
-          b.leg(1, v(0.15, 0.08, 0));
+          b.leg(1, v(0.15, 0.084, 0));
           if (single) {
             const a = plus(b.point("thigh", -1), turn(down, tilt), 0.846);
+            a.y = Math.max(a.y, forefoot(tilt));
             b.leg(-1, a, turn(Z, tilt), tilt);
-          } else b.leg(-1, v(-0.15, 0.08, 0));
+          } else b.leg(-1, v(-0.15, 0.084, 0));
           for (const s of sides) {
             const a = b.point("upper_arm", s);
             const p = b.arm(
               s,
               v(
                 s * (db ? 0.262 : 0.27),
-                a.y - 0.695 + (single ? 0.03 * f : 0),
-                0.129 + 0.039 * f,
+                a.y - (db ? 0.69 : 0.678) + (single ? 0.03 * f : 0),
+                db ? 0.129 + 0.03 * f : 0.182 + 0.009 * f,
               ),
               v(s * 0.1, 0, -1),
               db ? turn(X, s * 51, Y) : X,
@@ -774,8 +772,8 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
         curl ? 3.92 : single ? 3.62 : 3.75,
         shot(1.82, 0.829, 0.395, curl ? 111 : 52, 10, 1.97),
         (f) => {
-          b.trunk(y, 0, -9, 0, 4);
-          g.seat(y, 0, true);
+          b.trunk(y, 0, -16.7, 0, 8);
+          g.adjustable(v(0, 0, -0.162), 73.3, 0, y - 0.16);
           const pivot = v(0, y, 0.439);
           if (curl) g.pad(v(0, y + 0.143, 0.339));
           for (const s of sides) {
@@ -798,6 +796,8 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
               g.rod(plus(pivot, X, 0.29), plus(roller, X, 0.29), 0.024, "iron");
               g.rod(plus(pivot, X, 0.29), v(0.29, 0.04, 0.43), 0.032, "iron");
               g.bar(plus(pivot, X, 0.29), X, 0.091, 0.053);
+              g.horn(plus(roller, X, 0.29), 1, 0.139);
+              g.bar(v(0.29, 0.034, 0.251), Z, 0.625, 0.033, "rubber");
             }
             const hand = v(s * 0.258, y - 0.104, 0.145);
             const handle = turn(Z, -29);
@@ -814,7 +814,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
       );
     }
     function calves(standingUp: boolean, single: boolean, machine: boolean) {
-      const lift = standingUp ? 0.093 : 0.078;
+      const lift = 0.093;
       return sequence(
         standingUp
           ? single
@@ -829,20 +829,26 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           ? shot(2.32, 1.112, 0, 133, 6)
           : shot(1.77, 0.82, 0.142, 65, 9),
         (f) => {
-          const y = standingUp ? 1.028 + lift * f : 0.591;
+          const y = standingUp
+            ? 1.028 + lift * f
+            : single
+              ? 0.624
+              : 0.594 - 0.035 * f;
           const front = standingUp ? 0 : 0.486;
           b.trunk(y, 0, standingUp ? 1 : 8);
-          if (!standingUp) g.seat(y);
+          if (!standingUp) {
+            g.adjustable(v(0, 0, -0.16));
+          }
           g.box(v(0, 0.062, front + 0.152), v(0.544, 0.12, 0.186), 0, "iron");
           for (const s of sides) {
             const active = !single || s === 1;
             b.leg(
               s,
               active
-                ? v(s * 0.143, 0.185 + lift * f, front - 0.024 * f)
+                ? v(s * 0.143, 0.122 + forefoot(-5 + 43 * f), front - 0.024 * f)
                 : standingUp
                   ? v(-0.146, 0.526, -0.37)
-                  : v(-0.196, 0.08, 0.332),
+                  : v(-0.196, 0.084, 0.332),
               Z,
               active ? -5 + 43 * f : standingUp ? 42 : 0,
             );
@@ -860,6 +866,8 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
                 "iron",
               );
               g.rod(top, v(s * 0.37, top.y, 0.322), 0.023);
+              g.horn(v(0.37 * s, top.y, 0.322), s, 0.127);
+              g.bar(v(0.37 * s, 0.034, 0.12), Z, 0.846, 0.034, "rubber");
             } else if (standingUp) {
               if (s === 1) relaxed(s, 0, true);
               else {
@@ -888,15 +896,25 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
                 );
                 g.bar(plus(p, Y, 0.1), Z, 0.238, 0.018, "rubber");
                 g.rod(p, plus(p, Y, 0.1), 0.023);
+                g.horn(plus(p, X, s * 0.11), s, 0.176);
+                g.bar(v(s * 0.312, 0.034, 0.209), Z, 0.91, 0.033, "rubber");
+                g.rod(
+                  v(s * 0.312, 0.134, 0.233),
+                  v(s * 0.312, 0.034, 0.233),
+                  0.025,
+                  "iron",
+                );
                 b.arm(s, plus(p, Y, 0.1), v(s, -1, -0.2), v(0, 0, -s));
               } else {
                 // Cup the outer plate with the palm above its cap. The
                 // dumbbell is vertical, with the shaft resting over the knee.
-                g.weight(plus(p, Y, 0.035), Y);
+                const cap =
+                  (single ? 0.115 : 0.103) - (single ? 0.041 : 0.049) * f;
+                g.weight(plus(p, Y, cap), Y);
                 const yaw = -s * 51;
                 b.arm(
                   s,
-                  plus(p, turn(v(0, 0.224, 0.014), yaw, Y)),
+                  plus(p, turn(v(0, cap + 0.188, 0.014), yaw, Y)),
                   v(0.78 * s, -0.63, -0.16),
                   turn(X, yaw, Y),
                   0.355,
@@ -928,16 +946,24 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           g.seat(0.497, -0.22);
           const center = plus(hip, axis, calf ? 0.842 : 0.837 - 0.368 * f);
           const plate = plus(
-            plus(center, axis, calf ? 0.104 + 0.075 * f : 0.099),
+            plus(center, axis, 0.03 + forefoot(calf ? -4 + 30 * f : 0)),
             normal,
             calf ? 0.237 : 0,
           );
           g.box(plate, v(0.635, 0.477, 0.06), -45, "iron");
           for (const s of sides) {
             const a = plus(plate, X, s * 0.376);
-            g.rod(plus(a, axis, -0.684), plus(a, axis, 0.422), 0.029);
+            const base = plus(plus(hip, X, s * 0.376), axis, 0.062);
+            const rail = plus(base, axis, 1.382);
+            g.rod(base, rail, 0.029);
+            for (const p of [rail, base])
+              g.rod(p, v(p.x, 0.035, p.z), 0.032, "iron");
+            g.bar(v(base.x, 0.035, 0.157), Z, 1.61, 0.035, "rubber");
             g.rod(plus(plate, X, 0.255 * s), a, 0.029, "iron");
-            g.bar(plus(a, X, s * 0.111), X, 0.075, 0.137, "rubber");
+            g.horn(a, s, 0.147);
+            const mount = plus(base, axis, axis.dot(a.clone().sub(base)));
+            g.bar(mount, axis, 0.186, 0.044, "iron");
+            if (calf) g.rod(mount, a, 0.027, "iron");
             b.leg(
               s,
               plus(center, X, 0.171 * s),
@@ -965,7 +991,12 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
         hipThrust ? 4.21 : single ? 3.69 : ball ? 4.19 : 3.47,
         shot(1.39, 0.537, 0.072, ball ? 109 : 67, 18, ball ? 2.56 : 2.13),
         (f) => {
-          const anchor = v(0, hipThrust ? 0.501 : 0.132, -0.477);
+          const anchor = v(
+            0,
+            hipThrust ? 0.579 + 0.021 * (1 - f) ** 2 : 0.132,
+            -0.477,
+          );
+          const barHeight = 0.218 - 0.025 * f;
           const angle = hipThrust
             ? -60 - 30 * f
             : ball
@@ -974,9 +1005,9 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
           const hip = plus(anchor, turn(Y, angle), -0.502);
           b.trunk(hip.y, hip.z, angle, 0, hipThrust ? 24 : ball ? 18 : 26 * f);
           if (hipThrust) {
-            g.bench(v(0, 0.334, -0.578), 0.364, 0, 1.179);
-            g.weight(plus(hip, Y, 0.157), X, true);
-            g.pad(plus(hip, Y, 0.157), X, 0.345);
+            g.adjustable(v(0.452, 0, -0.615), 0, 90);
+            g.weight(plus(hip, Y, barHeight), X, true);
+            g.pad(plus(hip, Y, barHeight), X, 0.345);
           } else g.mat(-0.046);
           const ballAt = v(0, 0.256, 0.821 - 0.368 * f);
           if (ball) {
@@ -988,7 +1019,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
               ? plus(ballAt, v(s * 0.117, 0.305, -0.024))
               : single && s === -1
                 ? plus(hip, v(-0.131, 0.282, 0.789))
-                : v(0.147 * s, 0.081, 0.462);
+                : v(0.147 * s, 0.084, 0.462);
             b.leg(
               s,
               ankle,
@@ -998,7 +1029,7 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
             if (hipThrust)
               b.arm(
                 s,
-                plus(hip, v(0.311 * s, 0.157, 0)),
+                plus(hip, v(0.311 * s, barHeight, 0)),
                 v(0.45 * s, 0.35, -1),
                 X,
               );
@@ -1067,11 +1098,13 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
       case "lying-leg-curl":
         return sequence(3.92, shot(1.52, 0.688, 0, 118, 19, 2.18), (f) => {
           b.trunk(0.659, 0, 90, 0, -9);
-          g.bench(v(0, 0.482, 0.157), 1.185);
+          g.adjustable(v(0, 0, -0.061), 0, 180, 0.505);
           const axis = turn(v(0, 0, -1), 4 + 103 * f);
           const pivot = v(0, 0.659, -0.455);
           const p = plus(plus(pivot, axis, 0.345), turn(Y, 4 + 103 * f), 0.111);
           g.pad(p);
+          g.horn(plus(p, X, 0.256), 1, 0.129);
+          g.bar(v(0.256, 0.035, -0.322), Z, 0.712, 0.034, "rubber");
           g.rod(plus(p, X, 0.256), plus(pivot, X, 0.256), 0.024);
           g.rod(plus(pivot, X, 0.256), v(0.256, 0.052, -0.482), 0.031, "iron");
           for (const s of sides) {
@@ -1123,11 +1156,11 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
             b.point("chest"),
             turn(v(0, 0.137, 0.203), -90 + 41 * f),
           );
-          g.bar(p, turn(Z, -90 + 41 * f), 0.036, 0.165, "iron");
+          g.plate(p, turn(Z, -90 + 41 * f));
           for (const s of sides)
             b.arm(
               s,
-              plus(p, X, s * 0.157),
+              plus(p, X, s * 0.17),
               v(s, -0.2, 0.43),
               turn(v(0, 0, -s), 41 * f),
             );
@@ -1137,39 +1170,27 @@ export function action(id: MotionId, b: Pose, g: Gear): Action {
         const kneel = id === "cable-crunch";
         return sequence(
           kneel ? 3.85 : 3.96,
-          shot(kneel ? 1.754 : 2.167, kneel ? 0.838 : 1.025, 0.27, 66, 11),
+          shot(2.42, 1.11, 0.536, 62, 9, 2.46),
           (f) => {
             if (kneel) {
-              b.trunk(0.521, 0, 12 + 15 * f, 38 * f, 8 * f);
+              b.trunk(0.521, -0.09 * f, 12 + 15 * f, 38 * f, 8 * f);
               g.mat();
               for (const s of sides)
                 b.leg(s, v(0.15 * s, 0.069, -0.421), down, 169);
             } else {
-              b.trunk(0.892, -0.072, 9 + 10 * f, 34 * f, 7 * f);
+              b.trunk(0.872, -0.06 - 0.185 * f, 12 + 15 * f, 36 * f, 7 * f);
               feet(0.193);
             }
-            const p = b.point("head"),
-              join = plus(
-                p,
-                turn(v(0, 0.229, 0.117), kneel ? 12 + 53 * f : 9 + 44 * f),
-              );
-            for (const s of sides) {
-              const handle = turn(
-                v(0, -s, 0),
-                kneel ? 47 + 46 * f : 48 + 39 * f,
-              );
-              const end = b.arm(
-                s,
-                plus(p, v(s * 0.14, 0.043, 0.082)),
-                v(s * 0.18, -1, 1),
-                handle,
-              );
-              const point = plus(end, handle, -s * 0.061);
-              g.bar(end, handle, 0.123, 0.014, "rubber");
-              g.rod(point, join, 0.013, "rubber");
-              g.orb(plus(end, handle, s * 0.057), 0.023);
-            }
-            g.pulley(v(0, kneel ? 1.866 : 2.174, 1.044), join);
+            const p = plus(b.point("head"), v(0, 0.022, 0.159));
+            ropeStation(
+              g,
+              b,
+              p,
+              v(0, 1.971, 0.445),
+              0.45,
+              v(0.18, -1, 1),
+              kneel ? 0.31 : 0.06,
+            );
           },
         );
       }

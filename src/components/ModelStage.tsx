@@ -69,6 +69,7 @@ export function ModelStage({
     let renderer: Player | undefined,
       raf = 0,
       last = 0,
+      loaded = false,
       seen = false,
       painted: boolean | undefined;
     const abort = new AbortController(),
@@ -87,7 +88,14 @@ export function ModelStage({
     }
     function tick(now: number) {
       raf = 0;
-      if (!renderer || abort.signal.aborted || document.hidden || !seen) return;
+      if (
+        !renderer ||
+        !loaded ||
+        abort.signal.aborted ||
+        document.hidden ||
+        !seen
+      )
+        return;
       if (!s.stopped) {
         if (last && now - last < 32) {
           raf = requestAnimationFrame(tick);
@@ -145,7 +153,10 @@ export function ModelStage({
         renderer.dispose();
         return;
       }
-      s.duration = renderer.select(id);
+      const duration = await renderer.select(id);
+      if (abort.signal.aborted) return;
+      loaded = true;
+      s.duration = duration;
       s.elapsed = s.stopped ? s.duration * 0.31 : 0;
       painted = true;
       setStatus("ready");

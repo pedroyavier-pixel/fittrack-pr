@@ -51,7 +51,18 @@ export default function Auth() {
         if (error) throw error;
       }
     } catch (e) {
-      setMsg((e as Error).message);
+      const status = (e as { status?: number })?.status;
+      setMsg(
+        status === 429
+          ? "Espera unos minutos antes de volver a intentarlo."
+          : !navigator.onLine
+            ? "Revisa tu conexión a internet."
+            : mode === "login"
+              ? "Acceso denegado. Revisa el correo y la contraseña o entra con un enlace."
+              : mode === "signup"
+                ? "No se pudo crear la cuenta. Revisa el correo y la contraseña o usa el enlace de acceso."
+                : "No se pudo confirmar el acceso. Solicita un enlace nuevo e inténtalo otra vez.",
+      );
     } finally {
       setBusy(false);
     }
@@ -65,16 +76,20 @@ export default function Auth() {
       <div className="auth-minimal-layout">
         <section className="auth-card card" aria-label="Acceso a FitTrack">
           <div className="segmented">
-            <button className={mode==="login"?"active":""}
+            <button
+              className={mode === "login" ? "active" : ""}
               onClick={() => {
+                setPassword("");
                 setMode("login");
                 setMsg("");
               }}
             >
               Entrar
             </button>
-            <button className={mode==="signup"?"active":""}
+            <button
+              className={mode === "signup" ? "active" : ""}
               onClick={() => {
+                setPassword("");
                 setMode("signup");
                 setMsg("");
               }}
@@ -82,7 +97,7 @@ export default function Auth() {
               Crear cuenta
             </button>
           </div>
-          <form onSubmit={submit} className="stack">
+          <form method="post" onSubmit={submit} className="stack">
             <label className="field">
               Correo electrónico
               <input
@@ -102,11 +117,13 @@ export default function Auth() {
                   autoComplete={
                     mode === "signup" ? "new-password" : "current-password"
                   }
-                  minLength={8}
+                  minLength={mode === "signup" ? 12 : undefined}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder={
+                    mode === "signup" ? "Mínimo 12 caracteres" : "Tu contraseña"
+                  }
                 />
               </label>
             ) : (
@@ -140,6 +157,8 @@ export default function Auth() {
           <button
             className="btn ghost"
             onClick={() => {
+              setPassword("");
+              setCode("");
               setMode(mode === "code" ? "login" : "code");
               setSent(false);
               setMsg("");

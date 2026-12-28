@@ -1,9 +1,10 @@
+import { secureBuild } from "./scripts/browser-policy";
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [secureBuild(), react(), tailwindcss()],
   // Keep local QA, exports and private previews out of the development server.
   server: {
     fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.qa/**"] },

@@ -5,6 +5,13 @@ const files = (await readdir(out + "/assets")).map((f) => "assets/" + f);
 const poses = (await readdir(out + "/rig/poses"))
   .filter((n) => n.endsWith(".webp"))
   .map((n) => "rig/poses/" + n);
+// Solo se guardan los modelos publicados, nunca peticiones con parámetros privados.
+const models = [
+  "rig/FitTrack.glb",
+  ...(await readdir(out + "/equipment/glb"))
+    .filter((name) => name.endsWith(".glb"))
+    .map((name) => "equipment/glb/" + name),
+];
 const manifest = await readFile(out + "/manifest.webmanifest");
 const icons = [
   "ft-180.png",
@@ -16,12 +23,14 @@ for (const file of [...poses, ...icons])
   digest.update(await readFile(out + "/" + file));
 const version = createHash("sha256")
   .update(files.join())
+  .update(models.join())
   .update(digest.digest())
   .update(await readFile(new URL(import.meta.url)))
   .update(await readFile(out + "/index.html"))
   .digest("hex")
   .slice(0, 12);
 const sw = `const CACHE='fittrack-${version}';const BASE=new URL('./',self.location).href;const FILES=${JSON.stringify(["", "index.html", "manifest.webmanifest", ...icons, "strength.jpg", "outdoors.jpg", "iron.jpg", ...poses, ...files])}.map(f=>new URL(f,BASE).href);
+const MODELS=new Set(${JSON.stringify(models)}.map(f=>new URL(f,BASE).pathname));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('fittrack-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 async function model(req) {
@@ -29,7 +38,7 @@ async function model(req) {
  const stored=await cache.match(req.url,{ignoreVary:true})
  if(stored)return stored
  const res=await fetch(req)
- if(res.status===200){
+ if(res.status===200 && !res.redirected && res.type==='basic'){
   const copy=res.clone()
   if(await (await copy.blob()).slice(0,4).text()==="glTF")await cache.put(req,res.clone()).catch(()=>{})
  }
@@ -38,7 +47,8 @@ async function model(req) {
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
  if(e.request.method!=='GET'||u.origin!==self.location.origin||!u.href.startsWith(BASE))return;
- if(u.href.startsWith(BASE+'rig/FitTrack.glb?')){e.respondWith(model(e.request).catch(()=>new Response(null,{status:503})));return;}
+ if(e.request.headers.has('authorization'))return;
+ if(MODELS.has(u.pathname) && /^\\?v=[0-9]{1,4}$/.test(u.search)){e.respondWith(model(e.request).catch(()=>new Response(null,{status:503})));return;}
  if(e.request.mode==='navigate'){e.respondWith(caches.open(CACHE).then(c=>c.match(new URL('index.html',BASE).href,{ignoreVary:true})).then(r=>r||fetch(e.request)));return;}
  if(FILES.includes(u.href))e.respondWith(caches.open(CACHE).then(c=>c.match(e.request.url,{ignoreVary:true})).then(c=>c||fetch(e.request)));
 });`;

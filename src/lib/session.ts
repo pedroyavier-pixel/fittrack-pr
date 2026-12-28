@@ -1,4 +1,4 @@
-import { cardioActivities } from "../data/conditioning";
+import { cardioActivities, cardioLabel } from "../data/conditioning";
 import type { Exercise, WorkoutDay } from "../data/training";
 import { exerciseVariants } from "../data/exerciseVariants";
 import { exerciseLibrary, planFor, profile } from "./model";
@@ -391,14 +391,14 @@ export function prepare(
       ? [
           {
             kind: "cardio" as const,
-            label: "Caminata",
+            label: cardioLabel("walk"),
             minutes: plan.walkMinutes,
           },
         ]
       : []),
     ...plan.cardio.map((c) => ({
       kind: "cardio" as const,
-      label: c.kind,
+      label: cardioLabel(c.kind),
       minutes: c.minutes,
     })),
   ];

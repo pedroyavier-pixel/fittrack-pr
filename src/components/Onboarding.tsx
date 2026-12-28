@@ -327,7 +327,7 @@ export function Onboarding({
             {select("age", "¿En qué grupo de edad estás?")}
             <label className="field">
               ¿Tienes alguna situación que requiere adaptar el ejercicio o dudas
-              sobre si es adecuado para ti?
+              sobre si es adecuado para ti?{" "}
               <span className="muted small">
                 Por ejemplo: dolor o lesión que limita el movimiento, embarazo o
                 posparto, una condición médica o una indicación profesional.
@@ -552,7 +552,7 @@ export function Onboarding({
                     }
                   />
                   <span>
-                    <strong>{c.label}</strong>
+                    <strong>{c.label}</strong>{" "}
                     <small className="muted" style={{ display: "block" }}>
                       {impactLabels[c.impact]}
                       {c.needsEquipment ? ` · ${c.needsEquipment}` : ""}

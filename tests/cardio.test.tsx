@@ -24,7 +24,7 @@ describe('Cardio real, variado y separado del plan',()=>{
   fireEvent.change(input('Distancia (km, opcional)'),{target:{value:'12.5'}});
   fireEvent.change(input('Esfuerzo percibido RPE (1–10, opcional)'),{target:{value:'7.5'}});
   fireEvent.click(screen.getByRole('button',{name:'Registrar actividad'}));
-  expect(store.list('cardio_logs')[0].data).toMatchObject({kind:'cycle',title:'Bicicleta',minutes:30,distanceKm:12.5,steps:null,rpe:7.5,lowImpact:true,plannedCardio:{kind:'cycle',minutes:30}});
+  expect(store.list('cardio_logs')[0].data).toMatchObject({kind:'cycle',title:'Cycling',minutes:30,distanceKm:12.5,steps:null,rpe:7.5,lowImpact:true,plannedCardio:{kind:'cycle',minutes:30}});
  });
  it('cambiar actividad borra distancia y pasos anteriores, incluso entre dos modalidades con distancia',()=>{
   const store=new FitStore('cardio-user');render(<CardioCard store={store} date={date} plan={{type:'cardio',walkMinutes:20}}/>);
@@ -70,7 +70,7 @@ describe('Cardio real, variado y separado del plan',()=>{
   view.rerender(<CardioCard store={store} date="2026-11-13" plan={cyclePlan}/>);
   fireEvent.click(screen.getByRole('button',{name:'Actualizar actividad'}));
   expect(store.list('cardio_logs')).toHaveLength(1);
-  expect(store.list('cardio_logs')[0]).toMatchObject({id:old.id,local_date:date,data:{kind:'mobility',title:'Movilidad',minutes:14}});
+  expect(store.list('cardio_logs')[0]).toMatchObject({id:old.id,local_date:date,data:{kind:'mobility',title:'Mobility',minutes:14}});
  });
  it('permite elegir una segunda actividad planificada sin registrar la primera',()=>{
   const store=new FitStore('cardio-user');render(<CardioCard store={store} date={date} plan={{type:'strength',cardio:[...cyclePlan.cardio,{kind:'rope',minutes:6,rounds:5,workSeconds:20,restSeconds:60,intensity:'Controlado'}]}}/>);

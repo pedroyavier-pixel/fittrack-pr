@@ -41,6 +41,12 @@ const { chromium, webkit } = require("playwright"),
     name: "Posición de la demostración",
   });
   const errors = [];
+  const equipmentRequests = new Set();
+  p.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/equipment/glb/"))
+      equipmentRequests.add(path.split("/").pop());
+  });
   let bridge;
   p.on("pageerror", (err) => errors.push(err.message));
   try {
@@ -101,9 +107,20 @@ const { chromium, webkit } = require("playwright"),
     await model.waitFor();
     await click("Volver a la biblioteca");
     await click("Fuerza");
-    await p.getByRole("searchbox").fill("jalón al pecho");
+    const search = p.getByRole("searchbox");
+    for (const query of ["Dumbell Row", "remo con mancuerna"]) {
+      await search.fill(query);
+      await p.locator(".library .line-item").getByText("Dumbbell Row", { exact: true }).waitFor();
+    }
+    await search.fill("jalón al pecho");
+    await p.locator(".library .line-item").getByText("Lat Pulldown", { exact: true }).waitFor();
     await p.locator(".library .line-item").first().click();
     await model.waitFor();
+    assert.deepEqual(
+      [...equipmentRequests],
+      ["lat-pulldown.glb"],
+      "Solo debe pedirse el equipo del jalón",
+    );
     await click("Ver técnica");
     await click("Pausar demostración");
     await click(/Cámara lenta/);
@@ -147,7 +164,23 @@ const { chromium, webkit } = require("playwright"),
       );
     });
     console.log("cache", cached);
-    assert.ok(cached.some(([k, n]) => k.startsWith("ft-rig") && n === 1));
+    assert.ok(cached.some(([k, n]) => k === "ft-rig-v3" && n === 21));
+    const files = await p.evaluate(async () =>
+      (await (await caches.open("ft-rig-v3")).keys()).map((req) =>
+        new URL(req.url).pathname.split("/").pop(),
+      ),
+    );
+    for (const name of [
+      "smith",
+      "tower",
+      "bench",
+      "dual-cable",
+      "lat-pulldown",
+      "barbell",
+      "rope-double",
+    ])
+      assert.ok(files.includes(name + ".glb"), name);
+    assert.equal(files.includes("kettlebell.glb"), false);
     await p.waitForFunction(() => !!navigator.serviceWorker.controller);
     if (bridge) {
       bridge.closeAllConnections();

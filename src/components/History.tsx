@@ -32,7 +32,8 @@ import {
 } from "../lib/store";
 import { dateLabel, prDate, shiftDate, weekday, ZONE } from "../lib/time";
 import { normalizeLoad, type LoadBasis } from "../lib/loads";
-import { cardioActivities, cardioLabel } from "../data/conditioning";
+import { exerciseName, label } from "../lib/exerciseLabel";
+import { cardioActivities, cardioLabel, savedCardioLabel } from "../data/conditioning";
 
 const loadBasisLabels: Record<LoadBasis, string> = {
   total: "Carga total",
@@ -148,7 +149,7 @@ export function exportRecords(store: FitStore, format: "json" | "csv") {
         row.local_date,
         row.created_at,
         row.updated_at,
-        d.name || d.title,
+        table === "cardio_logs" ? savedCardioLabel(d.kind, d.title) : d.name || d.title,
         d.meal,
         d.amount,
         d.unit,
@@ -156,7 +157,7 @@ export function exportRecords(store: FitStore, format: "json" | "csv") {
         d.protein,
         d.carbs,
         d.fat,
-        d.exerciseName || d.exerciseId,
+        exerciseName(d.exerciseId, d.exerciseName),
         d.weightLb,
         d.enteredWeightLb,
         table === "workout_sets"
@@ -278,7 +279,7 @@ export function History({
         .filter((r) => r.data.exerciseId)
         .map((row) => [
           String(row.data.exerciseId),
-          String(row.data.exerciseName || row.data.exerciseId),
+          String(exerciseName(row.data.exerciseId, row.data.exerciseName)),
         ]),
     ).entries(),
   ];
@@ -505,12 +506,17 @@ export function History({
     }
   }
   function controls(table: Table, row: Row) {
+    const entry = table === "cardio_logs"
+      ? savedCardioLabel(row.data.kind, row.data.title)
+      : table === "workout_sets"
+        ? exerciseName(row.data.exerciseId, row.data.exerciseName)
+        : row.data.name || row.data.title || "entrada";
     return (
       <div className="row">
         <button
           type="button"
           className="btn ghost"
-          aria-label={`Editar ${row.data.name || row.data.exerciseName || row.data.title || "entrada"}`}
+          aria-label={`Editar ${entry}`}
           onClick={() => edit(table, row)}
         >
           <Edit3 size={16} />
@@ -528,7 +534,7 @@ export function History({
           <button
             type="button"
             className="btn ghost danger"
-            aria-label={`Eliminar ${row.data.name || row.data.exerciseName || row.data.title || "entrada"}`}
+            aria-label={`Eliminar ${entry}`}
             onClick={() => remove(table, row)}
           >
             <Trash2 size={16} />
@@ -770,7 +776,7 @@ export function History({
           {editing.table === "workout_sets" && (
             <>
               <p>
-                {draft.exerciseName || draft.exerciseId} · Serie{" "}
+                {exerciseName(draft.exerciseId, draft.exerciseName)} · Serie{" "}
                 {draft.setNumber}
               </p>
               <p className="muted">
@@ -840,7 +846,7 @@ export function History({
                       {cardioLabel(draft.kind)}
                     </option>
                   )}
-                  <option value="mobility">Movilidad</option>
+                  <option value="mobility">{cardioLabel("mobility")}</option>
                   {cardioActivities.map((activity) => (
                     <option key={activity.id} value={activity.id}>
                       {activity.label}
@@ -1060,7 +1066,7 @@ export function History({
                   <div className="row" key={row.id}>
                     <div>
                       <strong>
-                        {row.data.exerciseName || row.data.exerciseId}
+                        {exerciseName(row.data.exerciseId, row.data.exerciseName)}
                       </strong>
                       <p className="muted">
                         Serie {row.data.setNumber || "—"} ·{" "}
@@ -1083,8 +1089,8 @@ export function History({
                     {omitted
                       .map((exercise: any) =>
                         typeof exercise === "string"
-                          ? exercise
-                          : exercise.name || exercise.id,
+                          ? exerciseName(exercise)
+                          : label(exercise),
                       )
                       .join(", ")}
                     .
@@ -1104,7 +1110,7 @@ export function History({
               <div className="row" key={row.id}>
                 <div>
                   <strong>
-                    {row.data.exerciseName || row.data.exerciseId}
+                    {exerciseName(row.data.exerciseId, row.data.exerciseName)}
                   </strong>
                   <p className="muted">
                     {loadSummary(row.data)} × {num(row.data.reps)} reps
@@ -1126,7 +1132,7 @@ export function History({
           {cardio.map((row) => (
             <article className="row" key={row.id}>
               <div>
-                <strong>{row.data.title || cardioLabel(row.data.kind)}</strong>
+                <strong>{savedCardioLabel(row.data.kind, row.data.title)}</strong>
                 <p className="muted">
                   {num(row.data.minutes)} min
                   {row.data.distanceKm

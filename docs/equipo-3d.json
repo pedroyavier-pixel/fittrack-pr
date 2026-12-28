@@ -1,0 +1,614 @@
+[
+  {
+    "id": "lat-pulldown",
+    "sockets": [
+      "Hip",
+      "Attach",
+      "Hand_R",
+      "Hand_L"
+    ],
+    "size_m": [
+      1.1772,
+      1.2265,
+      2.378
+    ],
+    "title": "Jalón al pecho",
+    "url": "glb/lat-pulldown.glb",
+    "triangles": 28110,
+    "bytes": 853724,
+    "clipNodes": {
+      "Pull": [
+        "FrontWheel",
+        "Hook",
+        "Load",
+        "RearWheel",
+        "WireFront",
+        "WireRear"
+      ],
+      "SeatHeight": [
+        "Seat"
+      ],
+      "PadHeight": [
+        "Rollers"
+      ]
+    }
+  },
+  {
+    "id": "smith",
+    "sockets": [
+      "Hand_R",
+      "Load_-1",
+      "Hand_L",
+      "Load_1"
+    ],
+    "size_m": [
+      2.075,
+      1.346,
+      2.2075
+    ],
+    "title": "Máquina Smith",
+    "url": "glb/smith.glb",
+    "triangles": 50488,
+    "bytes": 1364256,
+    "clipNodes": {
+      "SetSafeties": [
+        "Safety_-1",
+        "Safety_1"
+      ],
+      "Press": [
+        "Carriage"
+      ],
+      "Unlock": [
+        "SmithBar"
+      ],
+      "Spin": [
+        "Sleeve_-1",
+        "Sleeve_1"
+      ]
+    }
+  },
+  {
+    "id": "dual-cable",
+    "sockets": [
+      "Attach_R",
+      "Hand_R",
+      "Attach_L",
+      "Hand_L"
+    ],
+    "size_m": [
+      2.213,
+      1.1985,
+      2.257
+    ],
+    "title": "Polea doble",
+    "url": "glb/dual-cable.glb",
+    "triangles": 67072,
+    "bytes": 1989340,
+    "clipNodes": {
+      "Pull_R": [
+        "FrontWheel_R",
+        "Hook_R",
+        "Lead_R",
+        "Load_R",
+        "Outlet_R",
+        "RearWheel_R",
+        "WireRear_R"
+      ],
+      "Height_R": [
+        "Carriage_R",
+        "Vertical_R"
+      ],
+      "Hang_R": [
+        "DefaultD_R"
+      ],
+      "Pull_L": [
+        "FrontWheel_L",
+        "Hook_L",
+        "Lead_L",
+        "Load_L",
+        "Outlet_L",
+        "RearWheel_L",
+        "WireRear_L"
+      ],
+      "Height_L": [
+        "Carriage_L",
+        "Vertical_L"
+      ],
+      "Hang_L": [
+        "DefaultD_L"
+      ]
+    }
+  },
+  {
+    "id": "bench",
+    "sockets": [
+      "Hip",
+      "Shoulders"
+    ],
+    "size_m": [
+      0.5738,
+      1.405,
+      0.4495
+    ],
+    "title": "Banco ajustable",
+    "url": "glb/bench.glb",
+    "triangles": 9476,
+    "bytes": 399632,
+    "clipNodes": {
+      "SeatTilt": [
+        "Seat"
+      ],
+      "Incline": [
+        "Back",
+        "Strut"
+      ]
+    }
+  },
+  {
+    "id": "barbell",
+    "sockets": [
+      "Hand_R",
+      "Load_-1",
+      "Hand_L",
+      "Load_1"
+    ],
+    "size_m": [
+      2.203,
+      0.0732,
+      0.0732
+    ],
+    "title": "Barra olímpica",
+    "url": "glb/barbell.glb",
+    "triangles": 6460,
+    "bytes": 150324,
+    "clipNodes": {
+      "Spin": [
+        "Sleeve_-1",
+        "Sleeve_1"
+      ]
+    }
+  },
+  {
+    "id": "kettlebell",
+    "sockets": [
+      "Hand"
+    ],
+    "size_m": [
+      0.2554,
+      0.2,
+      0.2698
+    ],
+    "title": "Pesa rusa",
+    "url": "glb/kettlebell.glb",
+    "triangles": 1712,
+    "bytes": 38432,
+    "clipNodes": {}
+  },
+  {
+    "id": "lat-wide",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      1.1554,
+      0.052,
+      0.2111
+    ],
+    "title": "Barra larga de jalón",
+    "url": "glb/lat-wide.glb",
+    "triangles": 5968,
+    "bytes": 151496,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "straight",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.528,
+      0.052,
+      0.111
+    ],
+    "title": "Barra recta corta",
+    "url": "glb/straight.glb",
+    "triangles": 5776,
+    "bytes": 148048,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "ez",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.8123,
+      0.052,
+      0.1358
+    ],
+    "title": "Barra EZ de polea",
+    "url": "glb/ez.glb",
+    "triangles": 6160,
+    "bytes": 154964,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "row-v",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.2191,
+      0.189,
+      0.2506
+    ],
+    "title": "Remo en V",
+    "url": "glb/row-v.glb",
+    "triangles": 6336,
+    "bytes": 161220,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "triceps-v",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.3886,
+      0.068,
+      0.2897
+    ],
+    "title": "V para tríceps",
+    "url": "glb/triceps-v.glb",
+    "triangles": 6376,
+    "bytes": 162016,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "stirrup",
+    "sockets": [
+      "Attach",
+      "Hand"
+    ],
+    "size_m": [
+      0.198,
+      0.052,
+      0.2552
+    ],
+    "title": "Maneral individual D",
+    "url": "glb/stirrup.glb",
+    "triangles": 4064,
+    "bytes": 106292,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ],
+      "Roll": [
+        "Grip"
+      ]
+    }
+  },
+  {
+    "id": "neutral-wide",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.8273,
+      0.212,
+      0.1736
+    ],
+    "title": "Neutro ancho",
+    "url": "glb/neutral-wide.glb",
+    "triangles": 6200,
+    "bytes": 158076,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "neutral-close",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.2093,
+      0.212,
+      0.1736
+    ],
+    "title": "Neutro estrecho",
+    "url": "glb/neutral-close.glb",
+    "triangles": 6200,
+    "bytes": 158076,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "neutral-medium",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.5073,
+      0.212,
+      0.1736
+    ],
+    "title": "Neutro medio",
+    "url": "glb/neutral-medium.glb",
+    "triangles": 6200,
+    "bytes": 158076,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "rope-double",
+    "sockets": [
+      "Attach",
+      "Hand_R",
+      "Hand_L"
+    ],
+    "size_m": [
+      0.3338,
+      0.0736,
+      0.4715
+    ],
+    "title": "Cuerda doble",
+    "url": "glb/rope-double.glb",
+    "triangles": 28672,
+    "bytes": 504712,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ],
+      "Spread": [
+        "Tail_-1",
+        "Tail_1"
+      ]
+    }
+  },
+  {
+    "id": "rope-single",
+    "sockets": [
+      "Attach",
+      "Hand"
+    ],
+    "size_m": [
+      0.0736,
+      0.0736,
+      0.439
+    ],
+    "title": "Cuerda simple",
+    "url": "glb/rope-single.glb",
+    "triangles": 15168,
+    "bytes": 293296,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ],
+      "Spread": [
+        "Tail_0"
+      ]
+    }
+  },
+  {
+    "id": "ankle-cuff",
+    "sockets": [
+      "Attach",
+      "Ankle"
+    ],
+    "size_m": [
+      0.148,
+      0.164,
+      0.118
+    ],
+    "title": "Tobillera",
+    "url": "glb/ankle-cuff.glb",
+    "triangles": 3592,
+    "bytes": 95552,
+    "clipNodes": {
+      "Pivot": [
+        "Cuff"
+      ]
+    }
+  },
+  {
+    "id": "angled-36",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.5019,
+      0.2121,
+      0.2068
+    ],
+    "title": "Agarre angular 36 cm",
+    "url": "glb/angled-36.glb",
+    "triangles": 7000,
+    "bytes": 187632,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "angled-66",
+    "sockets": [
+      "Attach",
+      "Hand_L",
+      "Hand_R"
+    ],
+    "size_m": [
+      0.8019,
+      0.2121,
+      0.2068
+    ],
+    "title": "Agarre angular 66 cm",
+    "url": "glb/angled-66.glb",
+    "triangles": 7000,
+    "bytes": 187628,
+    "clipNodes": {
+      "Swivel": [
+        "Swivel"
+      ]
+    }
+  },
+  {
+    "id": "dumbbell-10lb",
+    "sockets": [
+      "Hand"
+    ],
+    "size_m": [
+      0.2652,
+      0.122,
+      0.1057
+    ],
+    "title": "Mancuerna 10 lb",
+    "url": "glb/dumbbell-10lb.glb",
+    "triangles": 8932,
+    "bytes": 237780,
+    "clipNodes": {}
+  },
+  {
+    "id": "dumbbell-20lb",
+    "sockets": [
+      "Hand"
+    ],
+    "size_m": [
+      0.2986,
+      0.158,
+      0.1368
+    ],
+    "title": "Mancuerna 20 lb",
+    "url": "glb/dumbbell-20lb.glb",
+    "triangles": 9484,
+    "bytes": 268752,
+    "clipNodes": {}
+  },
+  {
+    "id": "dumbbell-30lb",
+    "sockets": [
+      "Hand"
+    ],
+    "size_m": [
+      0.3247,
+      0.186,
+      0.1611
+    ],
+    "title": "Mancuerna 30 lb",
+    "url": "glb/dumbbell-30lb.glb",
+    "triangles": 9484,
+    "bytes": 268744,
+    "clipNodes": {}
+  },
+  {
+    "id": "plate-5lb",
+    "sockets": [
+      "Bore"
+    ],
+    "size_m": [
+      0.0257,
+      0.19,
+      0.19
+    ],
+    "title": "Disco 5 lb",
+    "url": "glb/plate-5lb.glb",
+    "triangles": 4736,
+    "bytes": 111904,
+    "clipNodes": {}
+  },
+  {
+    "id": "plate-10lb",
+    "sockets": [
+      "Bore"
+    ],
+    "size_m": [
+      0.0283,
+      0.252,
+      0.252
+    ],
+    "title": "Disco 10 lb",
+    "url": "glb/plate-10lb.glb",
+    "triangles": 4736,
+    "bytes": 111916,
+    "clipNodes": {}
+  },
+  {
+    "id": "plate-25lb",
+    "sockets": [
+      "Bore"
+    ],
+    "size_m": [
+      0.0363,
+      0.356,
+      0.356
+    ],
+    "title": "Disco 25 lb",
+    "url": "glb/plate-25lb.glb",
+    "triangles": 4736,
+    "bytes": 111904,
+    "clipNodes": {}
+  },
+  {
+    "id": "plate-45lb",
+    "sockets": [
+      "Bore"
+    ],
+    "size_m": [
+      0.047,
+      0.45,
+      0.45
+    ],
+    "title": "Disco 45 lb",
+    "url": "glb/plate-45lb.glb",
+    "triangles": 4736,
+    "bytes": 111908,
+    "clipNodes": {}
+  }
+]
