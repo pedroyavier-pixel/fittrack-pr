@@ -50,7 +50,7 @@ function goal(style = "mixed") {
 }
 function agenda() {
   choose("¿Qué impacto prefieres para el cardio?", "low");
-  fireEvent.click(screen.getByRole("checkbox", { name: /^Caminata / }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^Walking / }));
   next();
 }
 function foodReview() {
@@ -109,11 +109,11 @@ describe("cuestionario ampliado", () => {
     goal();
     choose("¿Qué impacto prefieres para el cardio?", "low");
     fireEvent.click(
-      screen.getByRole("checkbox", { name: /^Correr \/ trotar / }),
+      screen.getByRole("checkbox", { name: /^Running \/ Jogging / }),
     );
     next();
     expect(screen.getByRole("alert").textContent).toMatch(/compatible/);
-    fireEvent.click(screen.getByRole("checkbox", { name: /^Bicicleta / }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Cycling / }));
     const access = screen.getByRole("checkbox", {
       name: /Confirmo que tengo acceso al equipo/,
     });
@@ -175,7 +175,7 @@ describe("cuestionario ampliado", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Arroz blanco" }));
     next();
     expect(
-      screen.getByText(/Caminata\. Preferencia de bajo impacto/),
+      screen.getByText(/Walking\. Preferencia de bajo impacto/),
     ).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: "Guardar y usar esta guía" }),
@@ -249,13 +249,13 @@ describe("cuestionario ampliado", () => {
     profile();
     goal();
     expect(
-      (screen.getByRole("checkbox", { name: /^Caminata / }) as HTMLInputElement)
+      (screen.getByRole("checkbox", { name: /^Walking / }) as HTMLInputElement)
         .checked,
     ).toBe(true);
     expect(
       (
         screen.getByRole("checkbox", {
-          name: /^Cuica \/ saltar la cuerda /,
+          name: /^Jump Rope /,
         }) as HTMLInputElement
       ).checked,
     ).toBe(true);

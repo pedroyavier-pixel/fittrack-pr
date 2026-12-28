@@ -22,8 +22,8 @@ const url = "http://127.0.0.1:5179/fittrack-pr/render-poses.html";
     });
     fs.mkdirSync("public/rig/poses", { recursive: true });
     for (const id of Object.keys(list)) {
-      const data = await page.evaluate((id) => {
-        const duration = studio.select(id);
+      const data = await page.evaluate(async (id) => {
+        const duration = await studio.select(id);
         studio.draw(
           duration *
             (id === "lat-pulldown"

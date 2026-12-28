@@ -293,7 +293,7 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
             "workout_sets",
             {
               exerciseId: e.id,
-              exerciseName: e.name,
+              exerciseName: label(e),
               exerciseSnapshot: e,
               setNumber: number,
               completed: true,

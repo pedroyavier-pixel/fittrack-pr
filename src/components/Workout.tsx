@@ -1,3 +1,5 @@
+import { exerciseLibrary } from "../lib/model";
+import { exerciseName } from "../lib/exerciseLabel";
 import { RemoveWorkout } from "./RemoveWorkout";
 import {Movement,label,ActivityDemo} from "./Movement";
 import {openSession,planOn,prepare,sessionGear} from "../lib/session";
@@ -29,7 +31,7 @@ import {
 } from "../data/training";
 import { type FitStore, type Row, seedId, useStore } from "../lib/store";
 import { dateLabel, formatTime, prDate, weekday } from "../lib/time";
-import {cardioActivities,cardioLabel,type ConditioningPrescription} from "../data/conditioning";
+import {cardioActivities,cardioLabel,savedCardioLabel,type ConditioningPrescription} from "../data/conditioning";
 import "./Workout.css";
 import {defaultLoadBasis,normalizeLoad,loadLabels,type LoadBasis} from "../lib/loads";
 
@@ -55,17 +57,7 @@ function safeSave(run: () => void, setError: (error: string) => void) {
 }
 
 export function Workout({ store, date, unit }: WorkoutProps) {
-  const catalog = exercises.map((e) => ({
-    ...e,
-    ...store
-      .list("exercise_catalog")
-      .find(
-        (r) =>
-          r.data.key === e.id ||
-          r.data.exerciseId === e.id ||
-          r.data.id === e.id,
-      )?.data,
-  })) as Exercise[];
+  const catalog = exerciseLibrary(store);
   const dayPlan = planOn(store,date);
   const preferences=store.list("user_profiles")[0]?.data.trainingPrefs
   const adapt=dayPlan.type==="strength"&&(sessionGear(store)||preferences?.avoid?.length)
@@ -590,7 +582,7 @@ function ExerciseCard({
           {doneAll ? <Check size={18} /> : String(index + 1).padStart(2, "0")}
         </span>
         <span className="exercise-title">
-          <strong>{exercise.name}</strong>
+          <strong>{label(exercise)}</strong>
           <span className="muted">
             {exercise.sets} × {exercise.minReps}–{exercise.maxReps}
             {exercise.unilateral ? " por lado" : ""} · {exercise.muscles}
@@ -864,7 +856,7 @@ function SetRow({
         "workout_sets",
         {
           exerciseId: exercise.id,
-          exerciseName: exercise.name,
+          exerciseName: label(exercise),
           exerciseSnapshot: { ...exercise },
           ...normalizeLoad(toLb(Number(weight), unit),exercise.bodyweight ? "total" : basis,bar === "" ? undefined : toLb(Number(bar),unit)),
           reps: Number(reps),
@@ -890,7 +882,7 @@ function SetRow({
   function remove() {
     if (
       row &&
-      !window.confirm(`¿Eliminar la serie ${number} de ${exercise.name}?`)
+      !window.confirm(`¿Eliminar la serie ${number} de ${label(exercise)}?`)
     )
       return;
     safeSave(() => {
@@ -932,7 +924,7 @@ function SetRow({
         <span className="set-index">{number}</span>
         <label>
           <span className="sr-only">
-            {exercise.name} serie {number} peso {unit}
+            {label(exercise)} serie {number} peso {unit}
           </span>
           <input
             inputMode="decimal"
@@ -950,7 +942,7 @@ function SetRow({
         </label>
         <label>
           <span className="sr-only">
-            {exercise.name} serie {number} repeticiones
+            {label(exercise)} serie {number} repeticiones
           </span>
           <input
             inputMode="numeric"
@@ -968,7 +960,7 @@ function SetRow({
         </label>
         <label>
           <span className="sr-only">
-            {exercise.name} serie {number} RIR opcional
+            {label(exercise)} serie {number} RIR opcional
           </span>
           <input
             inputMode="decimal"
@@ -987,7 +979,7 @@ function SetRow({
         <button
           className={`btn set-save ${row?.data.completed ? "saved" : ""}`}
           onClick={() => save(true)}
-          aria-label={`Completar serie ${number} de ${exercise.name}`}
+          aria-label={`Completar serie ${number} de ${label(exercise)}`}
         >
           <Check size={20} />
         </button>
@@ -1317,7 +1309,7 @@ export function CardioCard({
       <div className="grid2">
         <label className="field"><span>Actividad</span><select value={kind} onChange={event => changeKind(event.target.value)}>
           {cardioActivities.map(item => <option value={item.id} key={item.id}>{item.label}</option>)}
-          <option value="mobility">Movilidad</option>
+          <option value="mobility">{cardioLabel("mobility")}</option>
           {!activity && kind !== "mobility" && <option value={kind}>{cardioLabel(kind)} (registro anterior)</option>}
         </select></label>
         {!intervals && <label className="field"><span>Tiempo realizado (minutos)</span><input type="number" min="0.01" max="1440" step="0.5" inputMode="decimal" value={minutes} onChange={event => setMinutes(event.target.value)}/></label>}
@@ -1349,13 +1341,13 @@ export function CardioCard({
       </div>
       {logs.length > 0 && <div className="cardio-logs">{logs.map(row => <div className="cardio-log" key={row.id}>
         <div>
-          <strong>{row.data.title || cardioLabel(row.data.kind)}</strong>
+          <strong>{savedCardioLabel(row.data.kind, row.data.title)}</strong>
           <p className="muted small">{Math.round(numeric(row.data.minutes) * 10) / 10} min{row.data.distanceKm != null ? ` · ${row.data.distanceKm} km` : ""}{row.data.steps != null ? ` · ${row.data.steps} pasos` : ""}{row.data.rounds ? ` · ${row.data.rounds} × ${row.data.workSeconds ?? row.data.work} s · descanso ${row.data.restSeconds ?? row.data.rest ?? 0} s` : ""}{row.data.rpe != null ? ` · RPE ${row.data.rpe}/10` : ""}{row.data.lowImpact === true ? " · bajo impacto" : ""}</p>
           {row.data.notes && <p className="muted small">{row.data.notes}</p>}
         </div>
         <div className="row">
           <button className="text-button" onClick={() => edit(row)}>Editar</button>
-          <button className="text-button" aria-label={`Eliminar ${row.data.title || cardioLabel(row.data.kind)}`} onClick={() => {if (window.confirm("¿Eliminar esta actividad?")) safeSave(() => store.remove("cardio_logs", row), setError);}}><Trash2 size={16}/></button>
+          <button className="text-button" aria-label={`Eliminar ${savedCardioLabel(row.data.kind, row.data.title)}`} onClick={() => {if (window.confirm("¿Eliminar esta actividad?")) safeSave(() => store.remove("cardio_logs", row), setError);}}><Trash2 size={16}/></button>
         </div>
       </div>)}</div>}
     </section>
@@ -1438,7 +1430,9 @@ export function ConditioningBlock({
   const stationIndex = stepIndex % exerciseCount;
   const round = Math.min(prescription.rounds, Math.floor(stepIndex / exerciseCount) + 1);
   const sourceExercises: Exercise[] = liveSession?.data.exercises || catalog;
-  const stationNames = (prescription.exerciseIds || []).map(id => sourceExercises.find(item => item.id === id)?.name || catalog.find(item => item.id === id)?.name || id);
+  const stationNames = (prescription.exerciseIds || []).map(id =>
+    exerciseName(id, sourceExercises.find(item => item.id === id)?.name),
+  );
   const valid = validConditioning(prescription);
 
   useEffect(() => {const timer = setInterval(() => setNow(Date.now()), 1000);return () => clearInterval(timer);}, []);

@@ -9,7 +9,15 @@ import data from "../src/rig/anatomy.json";
 import muscles from "../src/rig/muscles.json";
 import regions from "../src/rig/regions.json";
 import { assemble, palette } from "../src/rig/body";
-import { latStation } from "../src/rig/latStation";
+import { loadEquipment } from "../src/rig/equipment";
+import { assetsFor } from "../src/rig/equipmentList";
+const modelsFor = (id: MotionId) =>
+  loadEquipment(
+    id,
+    async (part) =>
+      new Uint8Array(readFileSync("public/equipment/glb/" + part + ".glb"))
+        .buffer,
+  );
 import { handShapes } from "../src/rig/hands";
 import { sides, v } from "../src/rig/pose";
 import { bake } from "../src/rig/bake";
@@ -102,10 +110,13 @@ it("genera clips independientes con poses continuas y objetivos alcanzables", as
   scene.traverse((b) => {
     if (b instanceof Bone) bones.push(b);
   });
-  latStation(scene);
   const distinct = new Set<string>();
-  for (const id of ids.filter((id) => id !== "lat-pulldown")) {
-    const { clip, gear, misses } = bake(id, bones);
+  for (const id of ids) {
+    const { clip, gear, misses } = bake(id, bones, await modelsFor(id));
+    expect(
+      [...new Set([...gear.kit.items.values()].map((m) => m.id))].sort(),
+      id,
+    ).toEqual([...assetsFor(id)].sort());
     scene.add(gear.group);
     if (gear.parts.length) {
       expect(
@@ -148,7 +159,7 @@ it("genera clips independientes con poses continuas y objetivos alcanzables", as
     }
     gear.dispose();
   }
-  expect(distinct.size).toBe(ids.length - 1);
+  expect(distinct.size).toBe(ids.length);
 });
 
 it("mantiene los dedos dentro de su mano y restaura la malla después del agarre", async () => {
@@ -182,7 +193,6 @@ it("alinea el centro y el eje de las manos con las barras, las asas y los discos
   const { scene, animations } = await glb();
   const { mesh } = assemble(scene);
   const mixer = new AnimationMixer(scene);
-  const bar = scene.getObjectByName("Bar")!;
   // Independently reconstruct the reference cylinder inside each palm,
   // then measure the interpolated pose, including between baked keys.
   const grips = sides.map((side) => {
@@ -199,24 +209,71 @@ it("alinea el centro y el eje de las manos con las barras, las asas y los discos
   });
   let tested = 0;
   for (const id of ids) {
-    const built =
-      id === "lat-pulldown" ? undefined : bake(id, mesh.skeleton.bones);
-    const clip = built?.clip ?? animations[0];
-    if (built) scene.add(built.gear.group);
-    const active = grips.filter(({ side }) => !built || built.closed.has(side));
+    const built = bake(id, mesh.skeleton.bones, await modelsFor(id));
+    const { clip, gear } = built;
+    scene.add(gear.group);
+    const active = grips.filter(({ side }) => built.closed.has(side));
     if (active.length) {
       tested++;
       mixer.clipAction(clip).play();
       let maxDistance = 0,
         maxAngle = 0;
-      const shafts =
-        built?.gear.parts.filter(
+      const shafts = gear.parts
+        .filter(
           (p) => p.geometry.type === "CylinderGeometry" && p.scale.x < 0.036,
-        ) ?? [];
-      const plate = built?.gear.parts.find(
-        (p) => p.geometry.type === "LatheGeometry",
-      );
+        )
+        .map((p) => () => ({
+          mid: p.position,
+          axis: v(0, 1).applyQuaternion(p.quaternion),
+          half: p.scale.y / 2,
+        }));
       const goblet = id === "goblet-squat" || id === "goblet-split-squat";
+      // Measure the glTF handle sockets in world space, including rotations
+      // from every parent. Straight shafts also allow a variable grip width.
+      for (const model of gear.kit.items.values()) {
+        const socket = (name: string, axis: Vector3, half = 0) => {
+          const node = model.node(name);
+          shafts.push(() => ({
+            mid: model.point(name),
+            axis: axis
+              .clone()
+              .normalize()
+              .applyQuaternion(node.getWorldQuaternion(new Quaternion())),
+            half,
+          }));
+        };
+        if (model.id.startsWith("dumbbell-")) socket("Hand", v(1), 0.057);
+        if (model.id === "straight") {
+          socket("Hand_L", v(1), 0.104);
+          socket("Hand_R", v(1), 0.104);
+        }
+        if (model.id === "barbell") socket("Root", v(1), 0.625);
+        if (model.id === "stirrup") socket("Hand", v(1), 0.076);
+        if (model.id === "lat-wide")
+          shafts.push(() => ({
+            mid: model.root.localToWorld(v(0, -0.066)),
+            axis: v(1),
+            half: 0.34,
+          }));
+        for (const s of sides) {
+          const h = s > 0 ? "Hand_L" : "Hand_R";
+          if (model.id === "smith") socket(h, v(1));
+          if (model.id === "lat-pulldown" && !gear.kit.items.has("grip"))
+            socket(h, v(0.21, -s * 0.095));
+          if (model.id === "neutral-close" || model.id === "row-v")
+            socket(h, v(0, 0, 1));
+          if (model.id === "ez") socket(h, v(0.13, s * 0.047));
+          if (model.id === "rope-double")
+            shafts.push(() => ({
+              mid: model.point(h),
+              axis: model
+                .point(h)
+                .sub(model.point("Tail_" + s))
+                .normalize(),
+              half: 0,
+            }));
+        }
+      }
       for (let j = 0; j < 97; j++) {
         mixer.setTime((j * clip.duration) / 97);
         for (const { hand, offset, axis, side } of active) {
@@ -226,25 +283,20 @@ it("alinea el centro y el eje de las manos con las barras, las asas y los discos
             .applyQuaternion(q)
             .add(hand.getWorldPosition(v()));
           const direction = axis.clone().applyQuaternion(q);
-          if (!built) {
-            maxDistance = Math.max(
-              maxDistance,
-              at.distanceTo(v(0.398 * side, bar.position.y, bar.position.z)),
-            );
-            maxAngle = Math.max(
-              maxAngle,
-              Math.acos(Math.min(1, Math.abs(direction.x))),
-            );
-          } else if (goblet || id === "weighted-crunch") {
-            const disc = plate!;
-            const normal = v(0, 1, 0).applyQuaternion(disc.quaternion);
+          if (goblet || id === "weighted-crunch") {
+            const disc = gear.kit.items.get("weight0")!.root;
+            const normal = v(1).applyQuaternion(disc.quaternion);
             const delta = at.sub(disc.position);
             const depth = delta.dot(normal);
-            expect(Math.abs(depth)).toBeLessThan(disc.scale.y / 2 + 0.001);
+            expect(Math.abs(depth - (goblet ? 0.116 : 0)), id).toBeLessThan(
+              0.002,
+            );
             expect(
               Math.abs(
-                delta.addScaledVector(normal, -depth).length() - disc.scale.x,
+                delta.addScaledVector(normal, -depth).length() -
+                  (goblet ? 0.0805 : 0.178),
               ),
+              id,
             ).toBeLessThan(0.01);
             maxAngle = Math.max(
               maxAngle,
@@ -255,9 +307,8 @@ it("alinea el centro y el eje de las manos con las barras, las asas y los discos
               distance = Infinity,
               angle = Infinity;
             for (const shaft of shafts) {
-              const axis = v(0, 1, 0).applyQuaternion(shaft.quaternion);
-              const delta = at.clone().sub(shaft.position);
-              const half = shaft.scale.y / 2;
+              const { mid, axis, half } = shaft();
+              const delta = at.clone().sub(mid);
               const d = delta
                 .addScaledVector(
                   axis,
@@ -281,7 +332,7 @@ it("alinea el centro y el eje de las manos con las barras, las asas y los discos
       mixer.stopAllAction();
       mixer.uncacheClip(clip);
     }
-    built?.gear.dispose();
+    gear.dispose();
   }
   expect(tested).toBeGreaterThan(50);
 });
@@ -316,7 +367,7 @@ it("apoya las palmas abiertas en la colchoneta, la pared y el banco", async () =
     "mobility",
     "dumbbell-row",
   ] as const) {
-    const { clip, gear } = bake(id, mesh.skeleton.bones);
+    const { clip, gear } = bake(id, mesh.skeleton.bones, await modelsFor(id));
     scene.add(gear.group);
     mixer.clipAction(clip).play();
     const p = v();

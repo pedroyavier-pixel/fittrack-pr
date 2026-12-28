@@ -2,8 +2,10 @@ import { volumeSkin } from "./volume";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { sides } from "./pose";
-import { latStation } from "./latStation";
-import { modelUrl } from "./assets";
+import { equipmentView } from "./equipmentView";
+import { loadEquipment } from "./equipment";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { equipmentUrl, modelUrl } from "./assets";
 import { bake } from "./bake";
 import { anatomy, type MotionId } from "./catalog";
 import { handShapes } from "./hands";
@@ -47,7 +49,18 @@ export async function openStudio(
   const props = actor.children.filter(
     (o) => o.name !== "FitTrack" && !o.getObjectByName("pelvis"),
   );
-  const { seat, trim } = latStation(actor);
+  // Keep the original rig and discard its embedded prototype props.
+  for (const prop of props) prop.removeFromParent();
+  let environment: T.WebGLRenderTarget | undefined;
+  function lightEquipment() {
+    if (environment) return;
+    const pmrem = new T.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    environment = pmrem.fromScene(room, 0.038, 0.1, 20, { size: 64 });
+    room.dispose();
+    pmrem.dispose();
+    scene.environmentIntensity = 0.46;
+  }
   scene.add(actor);
   const hemi = new T.HemisphereLight(0xf2f4ff, 0xad9d96, 0.53);
   function softbox(c: number, i: number, x: number, y: number, z: number) {
@@ -112,54 +125,57 @@ export async function openStudio(
     width: 1.44,
   };
   let action: T.AnimationAction | undefined;
+  let framing: ReturnType<typeof equipmentView> | undefined;
   let built: ReturnType<typeof bake> | undefined;
   function clear() {
     mixer.stopAllAction();
+    framing?.dispose();
+    framing = undefined;
     if (built) {
       mixer.uncacheClip(built.clip);
       built.gear.dispose();
       built = undefined;
     }
   }
-  function select(id: string) {
-    clear();
-    const lat = id === "lat-pulldown";
-    trim.group.visible = seat.group.visible = lat;
-    for (const o of props) o.visible = lat;
+  let revision = 0;
+  async function select(id: string) {
+    const request = ++revision;
     const active = anatomy(id);
+    const models = active
+      ? await loadEquipment(id as MotionId, async (part) => {
+          const response = await fetch(equipmentUrl(part), { signal });
+          if (!response.ok) throw Error("Equipo sin conexión");
+          return response.arrayBuffer();
+        })
+      : new Map();
+    if (signal?.aborted || request !== revision)
+      throw new DOMException("Cancelado", "AbortError");
+    clear();
     body.paint(active || { primary: [], secondary: [] }, active?.side);
-    if (!lat && active) {
-      built = bake(id as MotionId, bones);
+    if (active) {
+      if (models.size) lightEquipment();
+      scene.environment = models.size ? environment!.texture : null;
+      built = bake(id as MotionId, bones, models);
       grip(built.closed);
       actor.add(built.gear.group);
       for (const part of built.gear.parts)
         part.castShadow = part.receiveShadow = true;
       frame = built.frame;
+      framing = equipmentView(built.gear.kit, frame);
       action = mixer.clipAction(built.clip).reset().play();
       return built.clip.duration;
     }
-    grip(new Set(lat ? sides : []));
-    action = lat
-      ? mixer.clipAction(gltf.animations[0]).reset().play()
-      : undefined;
-    frame = lat
-      ? {
-          height: 2.25,
-          center: [0, 1.32, 0],
-          floor: 0.425,
-          angle: 180,
-          tilt: 4,
-          width: 1.44,
-        }
-      : {
-          height: 2.02,
-          center: [0, 0.94, 0],
-          floor: 0,
-          angle: 15,
-          tilt: 5,
-          width: 1.76,
-        };
-    return action?.getClip().duration || 4;
+    grip(new Set());
+    action = undefined;
+    frame = {
+      height: 2.02,
+      center: [0, 0.94, 0],
+      floor: 0,
+      angle: 15,
+      tilt: 5,
+      width: 1.76,
+    };
+    return 4;
   }
   function draw(
     time: number,
@@ -177,17 +193,20 @@ export async function openStudio(
       renderer.setSize(width, height, false);
     if (action) mixer.setTime(time);
     const ratio = w / h;
-    const half =
-      (Math.max(frame.height, (frame.width || 1.75) / ratio) * 0.5) / zoom;
-    camera.left = -half * ratio;
-    camera.right = half * ratio;
-    camera.top = half;
-    camera.bottom = -half;
     const az = T.MathUtils.degToRad(
       { guide: frame.angle, front: 0, back: 180, side: 90 }[view] + delta,
     );
     const el = T.MathUtils.degToRad(view === "guide" ? frame.tilt : 3);
     const target = new T.Vector3(...frame.center);
+    const half =
+      ((framing?.fit(target, az, el, ratio) ??
+        Math.max(frame.height, (frame.width || 1.75) / ratio)) *
+        0.5) /
+      zoom;
+    camera.left = -half * ratio;
+    camera.right = half * ratio;
+    camera.top = half;
+    camera.bottom = -half;
     camera.position
       .setFromSphericalCoords(5, Math.PI * 0.5 - el, az)
       .add(target);
@@ -209,8 +228,9 @@ export async function openStudio(
     if (built)
       for (const part of built.gear.parts) {
         const m = part.position;
-        const depth = m.x * Math.sin(az) + (m.z - target.z) * Math.cos(az);
-        const across = m.x * Math.cos(az) - (m.z - target.z) * Math.sin(az);
+        const depth =
+          (m.x - target.x) * Math.sin(az) + (m.z - target.z) * Math.cos(az);
+        const across = m.x * Math.cos(az) - m.z * Math.sin(az);
         // Cutaway for a vertical mast between the athlete and the lens.
         part.visible = !(
           part.scale.y > 0.9 &&
@@ -235,8 +255,8 @@ export async function openStudio(
   function dispose() {
     clear();
     mixer.uncacheRoot(actor);
-    trim.dispose();
-    seat.dispose();
+    revision++;
+    environment?.dispose();
     body.mesh.skeleton.dispose();
     body.mesh.customDepthMaterial?.dispose();
     scene.traverse((o) => {

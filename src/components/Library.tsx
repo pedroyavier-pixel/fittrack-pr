@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Play, Search, X } from "lucide-react";
+import { spanishNames } from "../lib/exerciseLabel";
 import { type Exercise } from "../data/training";
 import { available, gear, gearNames, optionsFor } from "../lib/session";
 import { cardioActivities, cardioLabel } from "../data/conditioning";
@@ -9,7 +10,9 @@ const normalize = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[-\s]+/g, " ")
+    .replace(/\bdumbell/g, "dumbbell");
 type Props = {
   items: Exercise[];
   initial?: Exercise;
@@ -35,7 +38,7 @@ export function Library({ items, initial, tools, avoid = [], onClose }: Props) {
       (!own || allowed(e)) &&
       normalize(
         [
-          e.name,
+          spanishNames[e.id],
           label(e),
           e.muscles,
           anatomy(e.id)?.equipment,
@@ -54,6 +57,7 @@ export function Library({ items, initial, tools, avoid = [], onClose }: Props) {
         return normalize(
           [
             cardioLabel(id),
+            spanishNames[id],
             m.equipment,
             muscleNames([...m.primary, ...m.secondary]),
           ].join(" "),
@@ -128,7 +132,7 @@ export function Library({ items, initial, tools, avoid = [], onClose }: Props) {
             <input
               type="search"
               aria-label="Buscar ejercicios"
-              placeholder="Ejercicio, músculo o equipo"
+              placeholder="Busca en español o inglés"
               value={query}
               onChange={(event) => search(event.target.value)}
             />

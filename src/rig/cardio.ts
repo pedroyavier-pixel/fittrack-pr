@@ -157,6 +157,31 @@ export function cardio(id: MotionId, b: Pose, g: Gear): Action {
           g.bar(v(0, 0.317, 0.469), X, 0.156, 0.248, "iron");
           g.rod(v(0, 0.049, 0.61), v(0, 1.29, 0.666), 0.038, "iron");
           g.bar(v(0, 1.29, 0.666), X, 0.614, 0.017, "rubber");
+          g.rod(v(0, 0.598, 0), v(0, 0.183, 0.599), 0.038, "iron");
+          g.rod(v(0, 0.283, 0.165), v(0, 0.039, 0), 0.031, "rubber");
+          for (const s of sides) {
+            const hub = v(s * 0.084, 0.317, 0.469);
+            g.bar(hub, X, 0.014, 0.227, "rubber");
+            g.bar(hub, X, 0.017, 0.191, "steel");
+            g.bar(hub, X, 0.019, 0.177, "iron");
+            g.bar(hub, X, 0.022, 0.046, "rubber");
+            g.rod(
+              plus(hub, X, s * 0.009),
+              plus(hub, turn(Y, 360 * t), 0.162),
+              0.007,
+              "trim",
+            );
+            g.bar(v(0.195 * s, 1.29, 0.666), X, 0.009, 0.019, "trim");
+          }
+        } else {
+          g.rod(v(0, 0.057, 0.622), v(0, 1.209, 0.558), 0.039, "iron");
+          g.box(v(0, 1.259, 0.557), v(0.265, 0.169, 0.046), -13, "rubber");
+          g.box(v(0, 1.259, 0.53), v(0.218, 0.115, 0.008), -13, "iron");
+          g.bar(v(0, 0.276, 0.614), X, 0.176, 0.226, "rubber");
+          for (const s of sides) {
+            g.bar(v(s * 0.099, 0.276, 0.614), X, 0.026, 0.168, "iron");
+            g.bar(v(s * 0.119, 0.276, 0.614), X, 0.022, 0.034, "trim");
+          }
         }
         const pivot = v(0, 0.283, 0.165);
         for (const s of sides) {
@@ -173,6 +198,10 @@ export function cardio(id: MotionId, b: Pose, g: Gear): Action {
           g.box(p, v(0.136, 0.033, elliptical ? 0.466 : 0.168), angle, "pad");
           if (elliptical) {
             const handle = v(0.282 * s, 1.462, 0.504 - 0.16 * a);
+            const drive = v(0.134 * s, 0.276 + 0.125 * h, 0.614 + 0.125 * a);
+            g.rod(v(0.134 * s, 0.276, 0.614), drive, 0.019, "steel");
+            g.rod(drive, v(0.282 * s, p.y, 0.558 + 0.212 * a), 0.022, "iron");
+            g.bar(v(0.137 * s, 0.275, 0.614), X, 0.057, 0.018);
             g.rod(p, v(0.282 * s, p.y, 0.558 + 0.212 * a), 0.023);
             g.rod(v(0.282 * s, p.y, 0.558 + 0.212 * a), handle, 0.024, "iron");
             const shaft = turn(Y, -35 + 12 * a);
@@ -225,8 +254,30 @@ export function cardio(id: MotionId, b: Pose, g: Gear): Action {
             b.point("chest"),
             v(0, 0.197 - 0.126 * pull, 0.663 - 0.474 * pull),
           );
-          g.bar(grip, X, 0.589, 0.015, "rubber");
-          g.rod(grip, v(0, 0.58, 0.997), 0.005);
+          const guide = v(0, 0.596, 0.977);
+          const bar = g.kit.get("straight");
+          bar.root.rotation.x = Math.atan2(guide.z - grip.z, guide.y - grip.y);
+          bar.root.position
+            .copy(grip)
+            .addScaledVector(guide.clone().sub(grip).normalize(), 0.066);
+          g.rod(bar.point("Attach"), guide, 0.006, "cable");
+          g.bar(guide, X, 0.069, 0.022, "rubber");
+          for (const s of sides) {
+            const hub = v(0.153 * s, 0.375, 0.991);
+            g.bar(hub, X, 0.016, 0.228, "rubber");
+            g.bar(hub, X, 0.025, 0.117, "steel");
+            g.bar(hub, X, 0.032, 0.081, "iron");
+            g.bar(plus(hub, X, s * 0.018), X, 0.006, 0.026, "trim");
+            const support = v(0.148 * s, 0.198, 0.539);
+            g.rod(v(0, 0.251, 0.539), support, 0.026, "iron");
+            g.rod(
+              v(0.15 * s, 0.035, 0.795),
+              v(0.15 * s, 0.375, 0.991),
+              0.026,
+              "iron",
+            );
+            g.bar(v(s * 0.107, 0.292, z), X, 0.047, 0.042, "rubber");
+          }
           for (const s of sides) {
             b.leg(s, v(0.14 * s, 0.259, 0.438), Y, -34);
             g.box(
@@ -235,7 +286,7 @@ export function cardio(id: MotionId, b: Pose, g: Gear): Action {
               -42,
               "pad",
             );
-            b.arm(s, plus(grip, X, 0.222 * s), v(s * 0.34, -0.42, -1));
+            b.arm(s, plus(grip, X, 0.204 * s), v(s * 0.34, -0.42, -1));
             g.rod(v(0, 0.04, 0.795 * s), v(0, 0.255, 0.795 * s), 0.039, "iron");
             g.bar(v(0, 0.042, 0.795 * s), X, 0.523, 0.042);
           }
@@ -246,18 +297,18 @@ export function cardio(id: MotionId, b: Pose, g: Gear): Action {
         duration: 2.32,
         frame: shot(1.738, 0.784, 0.245, 42, 9),
         pose: (t) => {
-          b.trunk(0.556);
-          g.seat(0.556, 0, true);
-          g.rod(v(0, 0.034, 0.726), v(0, 1.056, 0.486), 0.042, "iron");
-          g.bar(v(0, 1.056, 0.486), X, 0.352, 0.061, "iron");
+          b.trunk(0.556, 0, -9, 0, 5);
+          g.adjustable(v(0, 0, -0.137), 73.3, 0, 0.388);
+          g.rod(v(0, 0.034, 0.726), v(0, 1.056, 0.456), 0.042, "iron");
+          g.bar(v(0, 1.056, 0.456), X, 0.352, 0.061, "iron");
           for (const s of sides) {
-            b.leg(s, v(s * 0.167, 0.081, 0.444));
+            b.leg(s, v(s * 0.21, 0.084, 0.444));
             const p = v(
               0.242 * s,
               1.056 + 0.143 * s * wave(t),
-              0.486 + 0.143 * s * Math.cos(t * tau),
+              0.456 + 0.143 * s * Math.cos(t * tau),
             );
-            g.rod(v(0.161 * s, 1.056, 0.486), plus(p, X, -0.081 * s), 0.017);
+            g.rod(v(0.161 * s, 1.056, 0.456), plus(p, X, -0.081 * s), 0.017);
             g.bar(p, X, 0.174, 0.018, "rubber");
             b.arm(s, p, v(s * 0.396, -1, -0.2));
           }

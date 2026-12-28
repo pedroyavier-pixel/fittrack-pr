@@ -1,5 +1,5 @@
 // Authoring only. Each action is independently importable in Blender.
-// Keep the full archive OUTSIDE public/. The web viewer uses one GLB.
+// Keep the full archive OUTSIDE public/. The viewer loads a shared rig and only the required props.
 import { build } from "vite";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -26,7 +26,7 @@ await build({
     emptyOutDir: false,
     ssr: true,
     rollupOptions: {
-      input: ["bake", "body", "latStation", "hands"]
+      input: ["bake", "body", "equipment", "hands"]
         .map((n) => "src/rig/" + n + ".ts")
         .concat([
           "src/data/training.ts",
@@ -42,7 +42,7 @@ await build({
 });
 const { handShapes } = await import("../.qa/export/hands.mjs");
 const { bake } = await import("../.qa/export/bake.mjs");
-const { latStation } = await import("../.qa/export/latStation.mjs");
+const { loadEquipment } = await import("../.qa/export/equipment.mjs");
 const { palette } = await import("../.qa/export/body.mjs");
 const { label } = await import("../.qa/export/exerciseLabel.mjs");
 const { exercises } = await import("../.qa/export/training.mjs");
@@ -59,7 +59,7 @@ const loader = new GLTFLoader();
 const exporter = new GLTFExporter();
 const report = [];
 for (const [id, description] of Object.entries(data)) {
-  const { scene, animations } = await loader.parseAsync(buffer, "");
+  const { scene } = await loader.parseAsync(buffer, "");
   const meshes = [];
   scene.traverse((o) => {
     if (o.isSkinnedMesh) meshes.push(o);
@@ -92,23 +92,21 @@ for (const [id, description] of Object.entries(data)) {
     }
     mesh.removeFromParent();
   }
-  let clip,
-    misses = {},
-    frame;
-  if (id === "lat-pulldown") {
-    handShapes(body)(new Set([1, -1]));
-    latStation(scene);
-    clip = animations[0];
-  } else {
-    for (const o of [...scene.children])
-      if (!o.getObjectByName("pelvis")) o.removeFromParent();
-    const result = bake(id, skeleton.bones);
-    handShapes(body)(result.closed);
-    clip = result.clip;
-    frame = result.frame;
-    misses = result.misses;
-    scene.add(result.gear.group);
-  }
+  for (const o of [...scene.children])
+    if (!o.getObjectByName("pelvis")) o.removeFromParent();
+  const models = await loadEquipment(
+    id,
+    async (part) =>
+      new Uint8Array(await readFile("public/equipment/glb/" + part + ".glb"))
+        .buffer,
+  );
+  const { clip, frame, misses, closed, gear } = bake(
+    id,
+    skeleton.bones,
+    models,
+  );
+  handShapes(body)(closed);
+  scene.add(gear.group);
   for (const track of clip.tracks)
     assert.ok(track.values.every(Number.isFinite), id);
   scene.updateMatrixWorld(true);
@@ -151,13 +149,12 @@ for (const [id, description] of Object.entries(data)) {
     tracks: clip.tracks.length,
     elbow: range(angles.elbow),
     knee: range(angles.knee),
-    maxReachErrorMm:
-      id === "lat-pulldown"
-        ? null
-        : Math.round(Math.max(0, ...Object.values(misses)) * 1000),
+    maxReachErrorMm: Math.round(Math.max(0, ...Object.values(misses)) * 1000),
     frame,
+    equipmentAssets: [...models.keys()].sort(),
     ...description,
   });
+  gear.dispose();
   await writeFile(out + "/" + id + ".glb", new Uint8Array(glb));
 }
 await writeFile(out + "/catalogo.json", JSON.stringify(report, null, 2));

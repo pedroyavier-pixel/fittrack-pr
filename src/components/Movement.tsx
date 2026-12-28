@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import type { Exercise } from "../data/training";
 import { cardioActivities, cardioLabel } from "../data/conditioning";
-import { modelUrl, poster, cacheName } from "../rig/assets";
+import { library } from "../rig/equipmentList";
+import { equipmentUrl, modelUrl, poster, cacheName } from "../rig/assets";
 import { anatomy, hiddenRegions, muscleNames } from "../rig/catalog";
 import { ModelStage } from "./ModelStage";
 import "./Movement.css";
@@ -41,19 +42,21 @@ export function OfflineClips({ exercises }: { exercises: Exercise[] }) {
         return;
       }
       const cache = await caches.open(cacheName);
-      if (!(await cache.match(modelUrl))) {
-        const response = await fetch(modelUrl);
+      // Explicit offline download. Stream one file at a time on mobile.
+      for (const url of [modelUrl, ...library.map(equipmentUrl)]) {
+        if (await cache.match(url)) continue;
+        const response = await fetch(url);
         if (
           !response.ok ||
           (await (await response.clone().blob()).slice(0, 4).text()) !== "glTF"
         )
           throw Error();
-        await cache.put(modelUrl, response);
+        await cache.put(url, response);
       }
       setMessage("Biblioteca 3D lista sin conexión.");
     } catch {
       setMessage(
-        "No se pudo guardar el modelo. Revisa la conexión y el espacio libre.",
+        "No se pudo guardar la biblioteca. Revisa la conexión y el espacio libre.",
       );
     } finally {
       setBusy(false);
@@ -63,7 +66,7 @@ export function OfflineClips({ exercises }: { exercises: Exercise[] }) {
     <div className="downloads">
       <button type="button" disabled={busy} onClick={() => save()}>
         <Download size={17} />
-        {busy ? "Preparando…" : "Descargar biblioteca 3D · 2,8 MB"}
+        {busy ? "Preparando…" : "Descargar biblioteca 3D · 11,2 MB"}
       </button>
       <button
         type="button"

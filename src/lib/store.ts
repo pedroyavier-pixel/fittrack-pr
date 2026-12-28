@@ -280,12 +280,8 @@ export class FitStore {
       this.hydrated = true;
       this.lastSync = new Date().toISOString();
       this.persist();
-    } catch (e) {
-      this.error =
-        e instanceof Error
-          ? e.message
-          : (e as { message?: string })?.message ||
-            "No se pudo sincronizar. Tus cambios permanecen en este dispositivo.";
+    } catch {
+      this.error = "No se pudo sincronizar. Tus cambios permanecen en este dispositivo.";
     } finally {
       this.syncing = false;
       this.emit();
