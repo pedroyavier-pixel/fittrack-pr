@@ -412,7 +412,7 @@ export function Settings({
         </span>
         <ChevronRight size={20} />
       </button>
-      <ClockTimer />
+      <ClockTimer userId={store.userId} />
       <div className="tabs" aria-label="Secciones de ajustes">
         {(
           [

@@ -83,6 +83,12 @@ mkdirSync(".qa", { recursive: true });
     );
     await link.scrollIntoViewIfNeeded();
     await snapshot("atajo");
+    const auto = page.getByRole("switch", {
+      name: "Iniciar al confirmar una serie",
+    });
+    assert.equal(await auto.isChecked(), false);
+    await auto.check();
+    await snapshot("automatico");
     await page.locator(".clock-setup > summary").click();
     await click("+15 s");
     assert.equal(
@@ -113,6 +119,11 @@ mkdirSync(".qa", { recursive: true });
       started.data.restUntil + 15000,
     );
     await nav("Ajustes");
+    await page.locator(".clock-setup > summary").click();
+    assert.equal(await auto.isChecked(), true);
+    await snapshot("ajustes-reloj");
+    // No abrir aplicaciones externas en el ordenador de pruebas.
+    await auto.uncheck();
     await access.click();
     assert.equal(
       await page.getByLabel("Peso serie 1", { exact: true }).inputValue(),

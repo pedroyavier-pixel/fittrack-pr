@@ -1,3 +1,5 @@
+export const clockPreferenceKey = (userId: string) => "ft-clock-auto:" + userId;
+
 // Se ejecuta en cada pestaña que recibe el cambio de sesión. Nunca se
 // elimina la única copia de cambios sin sincronizar si caduca el acceso.
 export function clearDeviceData(userId: string) {
@@ -8,6 +10,7 @@ export function clearDeviceData(userId: string) {
       "ft-push:" + userId,
       "ft-push:" + userId + ":test",
       "fittrack-rest:" + userId,
+      clockPreferenceKey(userId),
       "fittrack:home:" + userId,
     ])
       localStorage.removeItem(item);
