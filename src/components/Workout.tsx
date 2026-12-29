@@ -2,7 +2,8 @@ import { exerciseLibrary } from "../lib/model";
 import { exerciseName } from "../lib/exerciseLabel";
 import { RemoveWorkout } from "./RemoveWorkout";
 import {Movement,label,ActivityDemo} from "./Movement";
-import {openSession,planOn,prepare,sessionGear} from "../lib/session";
+import {elapsedSeconds, isOngoing, openSession, planOn, prepare, reopenWorkout, restRemaining, updateSession as patchLive} from "../lib/session";
+import { ClockTimer } from "./ClockTimer";
 import {WeekOverview} from "./WeekOverview";
 import {exerciseVariants,variantNotice} from "../data/exerciseVariants";
 import { useEffect, useState, useRef } from "react";
@@ -10,6 +11,7 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  ChevronRight,
   Clock3,
   Copy,
   Dumbbell,
@@ -36,7 +38,7 @@ import "./Workout.css";
 import {defaultLoadBasis,normalizeLoad,loadLabels,type LoadBasis} from "../lib/loads";
 
 type Unit = "lb" | "kg";
-type WorkoutProps = { store: FitStore; date: string; unit: Unit };
+type WorkoutProps = { store: FitStore; date: string; unit: Unit; duration?: {minutes:number;light:boolean} };
 const toDisplay = (lb: number, unit: Unit) =>
   Math.round((unit === "kg" ? lb / 2.2046226218 : lb) * 100) / 100;
 const toLb = (weight: number, unit: Unit) =>
@@ -56,38 +58,32 @@ function safeSave(run: () => void, setError: (error: string) => void) {
   }
 }
 
-export function Workout({ store, date, unit }: WorkoutProps) {
+export function Workout({ store, date, unit, duration }: WorkoutProps) {
+  useStore(store);
+  const list = useRef<HTMLDivElement>(null);
   const catalog = exerciseLibrary(store);
   const dayPlan = planOn(store,date);
   const preferences=store.list("user_profiles")[0]?.data.trainingPrefs
-  const adapt=dayPlan.type==="strength"&&(sessionGear(store)||preferences?.avoid?.length)
-  const totalMinutes=preferences?.minutes||store.list("user_profiles")[0]?.data.personalization?.minutes||30;
-  const plan=adapt?prepare(store,dayPlan,totalMinutes).plan:dayPlan;
+  const totalMinutes=duration?.minutes ?? (preferences?.minutes||store.list("user_profiles")[0]?.data.personalization?.minutes||30);
+  const work = dayPlan.type === "strength" ? prepare(store, dayPlan, totalMinutes, duration?.light) : undefined;
+  const plan = work?.plan ?? dayPlan;
   const [sessionId, setSessionId] = useState<string | undefined>(
     () =>
-      store.list("workout_sessions", date).find((r) => !r.data.finishedAt)?.id,
+      store.list("workout_sessions", date).find(isOngoing)?.id,
   );
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
-  const [restUntil, setRestUntil] = useState<number | undefined>(() => {
-    if (!sessionId) return undefined;
-    const raw = localStorage.getItem(`fittrack-rest:${store.userId}`);
-    const value = Number(raw);
-    return value > Date.now() ? value : undefined;
-  });
-  const [restSeconds, setRestSeconds] = useState(90);
   const [notes, setNotes] = useState("");
-  const currentSession = store
+  const session = store
     .list("workout_sessions")
     .find((r) => r.id === sessionId);
-  const session = currentSession;
-  useEffect(() => {
-    if (sessionId && !currentSession) setRestUntil(undefined);
-  }, [sessionId, currentSession]);
+  const restUntil: number = session?.data.restUntil || 0;
+  const restSeconds: number = session?.data.restSeconds ?? 90;
   const lockedDate = session?.local_date || date;
   const sessionPlan = session?.data.plan || plan;
   const plannedExercises: Exercise[] =
     session?.data.exercises ||
+    work?.exercises ||
     sessionPlan.exerciseIds
       .map((id: string) => catalog.find((e) => e.id === id))
       .filter(Boolean);
@@ -102,48 +98,35 @@ export function Workout({ store, date, unit }: WorkoutProps) {
           (session?.data.removedSetNumbers?.[e.id]?.length || 0) ||
       session?.data.skipped?.includes(e.id),
   ).length;
-  const elapsed = session
-    ? Math.max(
-        0,
-        Math.floor(
-          ((session.data.finishedAt
-            ? Date.parse(session.data.finishedAt)
-            : now) -
-            Date.parse(session.data.startedAt)) /
-            1000,
-        ),
-      )
-    : 0;
-  const restLeft = restUntil
-    ? Math.max(0, Math.ceil((restUntil - now) / 1000))
-    : 0;
+  const elapsed = session ? elapsedSeconds(session, now) : 0;
+  const restLeft = session ? restRemaining(session, now) : 0;
+  const nextIndex = (session?.data.currentIndex || 0) + 1;
+  function goNext() {
+    safeSave(() => {
+      updateSession({currentIndex: nextIndex});
+      const heading = list.current?.querySelectorAll<HTMLButtonElement>(".exercise-heading")[nextIndex];
+      if (heading?.getAttribute("aria-expanded") === "false") heading.click();
+      heading?.focus({preventScroll:true});
+      heading?.scrollIntoView({block:"start",behavior:"smooth"});
+    }, setError);
+  }
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    if (!session || session.data.finishedAt) {
+    if (!session || !isOngoing(session)) {
       const next = store
         .list("workout_sessions", date)
-        .find((r) => !r.data.finishedAt);
+        .find(isOngoing);
       setSessionId(next?.id);
     }
   }, [date, store.hydrated]);
   useEffect(() => {
     setNotes(session?.data.notes || "");
   }, [session?.id]);
-  useEffect(() => {
-    if (restUntil)
-      localStorage.setItem(`fittrack-rest:${store.userId}`, String(restUntil));
-    else localStorage.removeItem(`fittrack-rest:${store.userId}`);
-  }, [restUntil, store.userId]);
   function updateSession(data: Record<string, any>) {
-    if (!session) return;
-    store.save(
-      "workout_sessions",
-      { ...session.data, ...data },
-      { id: session.id, local_date: lockedDate },
-    );
+    if (session) patchLive(store, session.id, data, isOngoing(session) ? "live" : "edit");
   }
   function start() {
     safeSave(() => {
@@ -153,6 +136,8 @@ export function Workout({ store, date, unit }: WorkoutProps) {
         {
           title: plan.title,
           plan: { ...plan },
+          restSeconds: work?.rest ?? 90,
+          plannedSeconds: work?.seconds,
           exercises: plannedExercises.map((e) => ({ ...e })),
           startedAt: new Date().toISOString(),
           finishedAt: null,
@@ -166,8 +151,14 @@ export function Workout({ store, date, unit }: WorkoutProps) {
     }, setError);
   }
   function finish() {
+    if (!session) return;
+    if (completedCount < plannedExercises.length &&
+        !window.confirm("Quedan ejercicios pendientes. ¿Finalizar con las series confirmadas?")) return;
     safeSave(() => {
       updateSession({
+        restUntil: null,
+        pausedAt: null,
+        elapsedSeconds: elapsedSeconds(session),
         finishedAt: new Date().toISOString(),
         endedAt: new Date().toISOString(),
         strengthComplete:sets.some(s=>s.data.completed),
@@ -179,11 +170,14 @@ export function Workout({ store, date, unit }: WorkoutProps) {
           )
           .map((e) => e.id),
       });
-      setRestUntil(undefined);
     }, setError);
   }
-  function startRest() {
-    setRestUntil(Date.now() + restSeconds * 1000);
+  function startRest(index?: number) {
+    if (!session || !isOngoing(session) || session.data.pausedAt) return;
+    safeSave(() => updateSession({
+      restUntil: restSeconds ? Date.now() + restSeconds * 1000 : null,
+      ...(index == null ? {} : { currentIndex: index }),
+    }), setError);
   }
   return (
     <div className="stack workout-page">
@@ -322,8 +316,9 @@ export function Workout({ store, date, unit }: WorkoutProps) {
               <select
                 id="rest-seconds"
                 value={restSeconds}
-                onChange={(e) => setRestSeconds(Number(e.target.value))}
+                onChange={(e) => safeSave(() => updateSession({restSeconds:Number(e.target.value)}), setError)}
               >
+                <option value={0}>Sin pausa</option>
                 <option value={30}>30 s</option>
                 <option value={60}>60 s</option>
                 <option value={90}>90 s</option>
@@ -333,15 +328,17 @@ export function Workout({ store, date, unit }: WorkoutProps) {
               <button
                 className="btn ghost icon-btn"
                 aria-label={restLeft ? "Detener descanso" : "Iniciar descanso"}
+                disabled={!!session.data.pausedAt || (!restLeft && !restSeconds)}
                 onClick={() =>
-                  restLeft ? setRestUntil(undefined) : startRest()
+                  restLeft ? safeSave(() => updateSession({restUntil: null}), setError) : startRest()
                 }
               >
                 {restLeft ? <Pause size={19} /> : <Play size={19} />}
               </button>
             </div>
           )}
-          <div className="stack">
+          {restLeft > 0 && !session?.data.pausedAt && <ClockTimer seconds={restLeft} until={restUntil} />}
+          <div className="stack" ref={list}>
             {plannedExercises.map((exercise, index) => (
               <ExerciseCard
                 key={`${session?.id || "plan"}:${exercise.id}:${index}`}
@@ -354,8 +351,9 @@ export function Workout({ store, date, unit }: WorkoutProps) {
                 allSets={sets}
                 onSaved={() => {
                   setNow(Date.now());
+                  startRest(index);
                 }}
-                onRest={startRest}
+                onRest={() => startRest(index)}
                 onSkip={() =>
                   safeSave(() => {
                     updateSession({
@@ -391,7 +389,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
                     )
                       updateSession({
                         exercises: plannedExercises.map((e, i) =>
-                          i === index ? { ...next } : e,
+                          i === index ? { ...next, sets: exercise.sets } : e,
                         ),
                       });
                   }, setError)
@@ -419,9 +417,14 @@ export function Workout({ store, date, unit }: WorkoutProps) {
                 />
               </label>
               {!session.data.finishedAt ? (
-                <button className="btn primary" onClick={finish}>
-                  <Check size={18} /> Finalizar entrenamiento
-                </button>
+                <div className="session-actions">
+                  {nextIndex < plannedExercises.length && <button className="btn primary" onClick={goNext}>
+                    Siguiente ejercicio <ChevronRight size={18}/>
+                  </button>}
+                  <button className={nextIndex < plannedExercises.length ? "finish-secondary" : "btn primary"} onClick={finish}>
+                    <Check size={18} /> Finalizar entrenamiento
+                  </button>
+                </div>
               ) : (
                 <div className="row">
                   <span className="badge">
@@ -432,7 +435,7 @@ export function Workout({ store, date, unit }: WorkoutProps) {
                     onClick={() =>
                       safeSave(
                         () =>
-                          updateSession({ finishedAt: null, endedAt: null }),
+                          reopenWorkout(store, session.id),
                         setError,
                       )
                     }
@@ -1359,6 +1362,7 @@ type ConditioningState = {
   startedAt: string;
   resumedAt: string | null;
   accumulatedSeconds: number;
+  skippedSeconds?: number;
   prescription: ConditioningPrescription;
   completedAt?: string;
   roundsDraft?: string;
@@ -1421,11 +1425,12 @@ export function ConditioningBlock({
   const stoppedAt = liveSession?.data.finishedAt || liveSession?.data.endedAt;
   const elapsed = conditioningElapsed(state, stoppedAt && Number.isFinite(Date.parse(stoppedAt)) ? Math.min(now, Date.parse(stoppedAt)) : now);
   const targetSeconds = Math.max(0, numeric(prescription.durationMinutes) * 60);
-  const remaining = Math.max(0, Math.ceil(targetSeconds - elapsed));
+  const position = elapsed + (state?.skippedSeconds || 0);
+  const remaining = Math.max(0, Math.ceil(targetSeconds - position));
   const exerciseCount = Math.max(1, prescription.exerciseIds?.length || 1);
   const stepSeconds = prescription.format === "emom" ? 60 : Math.max(1, numeric(prescription.workSeconds) + numeric(prescription.restSeconds));
-  const stepIndex = Math.floor(elapsed / stepSeconds);
-  const withinStep = elapsed % stepSeconds;
+  const stepIndex = Math.min(Math.floor(position / stepSeconds), prescription.rounds * exerciseCount - 1);
+  const withinStep = position % stepSeconds;
   const working = withinStep < numeric(prescription.workSeconds);
   const stationIndex = stepIndex % exerciseCount;
   const round = Math.min(prescription.rounds, Math.floor(stepIndex / exerciseCount) + 1);
@@ -1455,6 +1460,7 @@ export function ConditioningBlock({
   function ensureSession() {
     const existing = store.list("workout_sessions").find(row => row.id === (session?.id || ownSessionId));
     if (existing) return existing;
+    if (openSession(store)) throw Error("Ya tienes un entrenamiento en curso.");
     const created = store.save("workout_sessions", {
       title: plan.title,
       plan: {...plan, conditioning: {...prescription, exerciseIds: [...prescription.exerciseIds]}},
@@ -1504,6 +1510,13 @@ export function ConditioningBlock({
     safeSave(() => persistState({...state, status: "paused", resumedAt: null, accumulatedSeconds: elapsed}), setError);
   }
 
+  function advanceStation() {
+    if (!state || stoppedAt || !remaining) return;
+    // Adelanta la estación sin sumar segundos ficticios al tiempo realizado.
+    safeSave(() => persistState({...state, skippedSeconds: (stepIndex + 1) * stepSeconds - elapsed}), setError);
+    window.scrollTo(0, 0);
+  }
+
   function persistDraft() {
     if (state) safeSave(() => persistState({...state}), setError);
   }
@@ -1548,7 +1561,7 @@ export function ConditioningBlock({
         }, {id: seedId(store.userId, `${row.id}:conditioning`), session_id: row.id, local_date: row.local_date || targetDate});
         if (immersive) {
           const saved = store.list("workout_sessions").find(r=>r.id===row.id)!
-          store.save("workout_sessions",{...saved.data,finishedAt:stamp,endedAt:stamp,strengthComplete:rounds>0,elapsedSeconds:min*60},{id:row.id,local_date:targetDate})
+          store.save("workout_sessions",{...saved.data,finishedAt:stoppedAt||stamp,endedAt:stoppedAt||stamp,strengthComplete:rounds>0,elapsedSeconds:min*60},{id:row.id,local_date:targetDate})
         }
       });
       setDirty(false);
@@ -1560,7 +1573,7 @@ export function ConditioningBlock({
   const station=sourceExercises.find(e=>e.id===prescription.exerciseIds[stationIndex])
   return <section className="card stack" onChange={() => setDirty(true)} aria-label="Bloque de acondicionamiento">
     {immersive&&station&&<><Movement key={station.id} exercise={station} paused={state?.status!=="running"||!remaining}/><h2>{label(station)}</h2><strong>{remaining ? (working?"Trabajo":"Descanso")+" · "+Math.ceil((working?prescription.workSeconds:stepSeconds)-withinStep)+" s":"Confirma tus vueltas"}</strong></>}
-    {immersive&&<button className="btn" onClick={state?.status==="running"?pause:startOrResume}>{state?.status==="running"?"Pausar":"Continuar"}</button>}
+    {immersive&&!stoppedAt&&<button className="btn" onClick={state?.status==="running"?pause:startOrResume}>{state?.status==="running"?"Pausar":"Continuar"}</button>}
     <div className="section-title"><div><p className="eyebrow">ACONDICIONAMIENTO</p><h2>{prescription.format === "emom" ? "EMOM · una estación por minuto" : "Circuito de fuerza"}</h2></div><Timer size={25}/></div>
     <p className="muted">{prescription.instruction}</p>
     <p className="muted small">Plan: {prescription.rounds} vueltas · {prescription.durationMinutes} min · {prescription.targetReps} repeticiones por estación · {prescription.intensity}. {prescription.format === "emom" ? `Trabaja hasta ${prescription.workSeconds} s y descansa el resto del minuto.` : `${prescription.workSeconds} s de trabajo y ${prescription.restSeconds} s de descanso entre estaciones.`}</p>
@@ -1581,7 +1594,9 @@ export function ConditioningBlock({
     </div>
     <label className="field"><span>Notas del bloque (opcional)</span><input value={notes} onChange={event => setNotes(event.target.value)} onBlur={persistDraft} placeholder="Adaptaciones, ritmo, técnica…"/></label>
     {error && <p className="danger" role="alert">{error}</p>}
-    <button className="btn primary" onClick={complete}><Check size={17}/>{logged ? "Actualizar bloque realizado" : "Finalizar y registrar bloque"}</button>
+    {immersive && state && !stoppedAt && remaining > 0 && stepIndex + 1 < exerciseCount * prescription.rounds &&
+      <button className="btn primary" onClick={advanceStation}>Siguiente ejercicio <ChevronRight size={18}/></button>}
+    <button className="btn primary" onClick={complete}><Check size={17}/>{logged ? "Actualizar bloque realizado" : immersive ? "Finalizar entrenamiento" : "Finalizar y registrar bloque"}</button>
     {logged && <p className="muted small">Guardado: {Math.round(numeric(logged.data.minutes) * 10) / 10} min · {logged.data.rounds} vueltas{logged.data.rpe == null ? "" : ` · RPE ${logged.data.rpe}/10`}. Actualizar este bloque conserva un solo registro.</p>}
   </section>;
 }

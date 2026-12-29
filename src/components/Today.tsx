@@ -22,6 +22,7 @@ import { type Exercise } from "../data/training";
 import { profile, exerciseLibrary } from "../lib/model";
 import { dateLabel, shiftDate, weekday, prDate } from "../lib/time";
 import {
+  canUsePlayer,
   sessionGear,
   complete,
   launch,
@@ -47,6 +48,7 @@ type Props = {
   customize: () => void;
   run: (r: Row) => void;
   training: boolean;
+  onDuration?: (duration: { minutes: number; light: boolean }) => void;
   go: (v: "workout" | "history" | "settings" | "progress" | "meals") => void;
   children?: ReactNode;
 };
@@ -58,6 +60,7 @@ export function Today({
   customize,
   run,
   training,
+  onDuration,
   go,
   children,
 }: Props) {
@@ -91,6 +94,9 @@ export function Today({
   const [other, setOther] = useState(false),
     [light, setLight] = useState(gap),
     [error, setError] = useState("");
+  useEffect(() => {
+    onDuration?.({ minutes, light });
+  }, [onDuration, minutes, light]);
   const [move, setMove] = useState(false),
     [dest, setDest] = useState(shiftDate(date, 1));
   const [external, setExternal] = useState(false);
@@ -101,7 +107,7 @@ export function Today({
   const strength = !blocked && (!!latest || plan.type === "strength");
   const exs: typeof work.exercises = current?.exercises || work.exercises;
   const highlight = strength && exs[0] && poster(exs[0].id);
-  const block = current?.plan?.conditioning || work.plan.conditioning;
+  const block = current ? current.plan?.conditioning : work.plan.conditioning;
   const title = blocked ? "Registro manual" : current?.title || plan.title;
   const [main, detail] = title.split(" · ");
   const focus =
@@ -114,6 +120,11 @@ export function Today({
   const target = targetDays(store).length,
     count = weekCount(store, date);
   const total = current?.plannedSeconds || work.seconds;
+  const series = exs.map(
+    (e) =>
+      (current?.setCounts?.[e.id] ?? e.sets) -
+      (current?.removedSetNumbers?.[e.id]?.length || 0),
+  );
   const invalid = !Number.isInteger(minutes) || minutes < 6 || minutes > 180;
   function act(fn: () => void) {
     try {
@@ -183,7 +194,12 @@ export function Today({
             <p>
               {block
                 ? block.rounds + " vueltas · " + block.workSeconds + " s"
-                : e.sets + " series · " + e.minReps + "–" + e.maxReps + " reps"}
+                : series[i] +
+                  (series[i] === 1 ? " serie · " : " series · ") +
+                  e.minReps +
+                  "–" +
+                  e.maxReps +
+                  " reps"}
             </p>
           </div>
           <span>{String(i + 1).padStart(2, "0")}</span>
@@ -322,6 +338,22 @@ export function Today({
                 />
               </label>
             )}
+            {!block && !invalid && series.length > 0 && (
+              <div className="volume-line" aria-live="polite">
+                <strong>
+                  {series.reduce((a, b) => a + b, 0)}{" "}
+                  {series.length === 1 && series[0] === 1 ? "serie" : "series"}{" "}
+                  en total
+                </strong>
+                <span>
+                  {Math.min(...series) === Math.max(...series)
+                    ? series[0] +
+                      (series[0] === 1 ? " serie" : " series") +
+                      " por ejercicio"
+                    : "Series ajustadas al tiempo"}
+                </span>
+              </div>
+            )}
             {gap && (
               <label className="check-row">
                 <input
@@ -387,6 +419,11 @@ export function Today({
                 <strong>{session.data.title || "Entrenamiento"}</strong>
                 <small>{sessionLabel(session, true)}</small>
               </button>
+              {!blocked && canUsePlayer(session) && (
+                <button className="edit-workout" onClick={() => run(session)}>
+                  Editar
+                </button>
+              )}
               <RemoveWorkout store={store} row={session} />
             </div>
           ))}

@@ -1,3 +1,4 @@
+import { ClockTimer } from "./ClockTimer";
 import { rules } from "../lib/evidence";
 import { useState } from "react";
 import {
@@ -23,6 +24,11 @@ import {
   type LoadBasis,
 } from "../lib/loads";
 import {
+  elapsedSeconds,
+  isOngoing,
+  reopenWorkout,
+  restRemaining,
+  workoutChildren,
   sessionGear,
   lastSets,
   optionsFor,
@@ -59,24 +65,14 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
     block = d.plan?.conditioning;
   const index = Math.min(d.currentIndex || 0, Math.max(0, all.length - 1)),
     e = all[index];
-  const sets = store
-    .list("workout_sets")
-    .filter((s) => s.session_id === row.id);
+  const { sets } = workoutChildren(store, row.id);
   const count = sets.filter((s) => s.data.completed).length;
-  const paused = !!d.pausedAt;
-  const elapsed = Math.max(
-    0,
-    Math.floor(
-      ((d.pausedAt || now) - Date.parse(d.startedAt) - (d.pausedMs || 0)) /
-        1000,
-    ),
-  );
-  const left = Math.max(
-    0,
-    Math.ceil(
-      ((d.restUntil || 0) - (d.pausedAt || Math.max(now, Date.now()))) / 1000,
-    ),
-  );
+  const closed = !isOngoing(row);
+  const paused = !closed && !!d.pausedAt;
+  const elapsed = elapsedSeconds(row, Math.max(now, Date.now()));
+  const left = restRemaining(row, Math.max(now, Date.now()));
+  const patchSession = (patch: Record<string, unknown>) =>
+    updateSession(store, row.id, patch, closed ? "edit" : "live");
   const lib = exerciseLibrary(store),
     prefs = profile(store).trainingPrefs;
   const guard = (action: () => void) => {
@@ -91,7 +87,7 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
   };
   const change = (patch: Record<string, unknown>) =>
     guard(() => {
-      updateSession(store, row.id, patch);
+      patchSession(patch);
     });
   function pause() {
     const at = Date.now();
@@ -114,6 +110,23 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
       setError("Confirma una serie o guarda la sesión como incompleta.");
       return;
     }
+    const unfinished = all.some((item) => {
+      const goal =
+        (d.setCounts?.[item.id] ?? item.sets) -
+        (d.removedSetNumbers?.[item.id]?.length ?? 0);
+      return (
+        !d.skipped?.includes(item.id) &&
+        sets.filter((s) => s.data.exerciseId === item.id && s.data.completed)
+          .length < goal
+      );
+    });
+    if (
+      unfinished &&
+      !window.confirm(
+        "Quedan series pendientes. ¿Finalizar ahora con las series confirmadas?",
+      )
+    )
+      return;
     const stamp = new Date().toISOString();
     guard(() => {
       updateSession(store, row.id, {
@@ -142,7 +155,7 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
         )}
       </span>
       <RemoveWorkout store={store} row={row} onRemoved={back} />
-      {!block && (
+      {!block && !closed && (
         <button
           onClick={pause}
           aria-label={paused ? "Reanudar sesión" : "Pausar sesión"}
@@ -154,6 +167,23 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
   );
   const warning = (
     <>
+      {closed && (
+        <div className="review-workout">
+          <div>
+            <strong>Editar entrenamiento</strong>
+            <small>El tiempo está detenido.</small>
+          </div>
+          <button
+            onClick={() =>
+              guard(() => {
+                reopenWorkout(store, row.id);
+              })
+            }
+          >
+            <Play size={15} /> Reanudar
+          </button>
+        </div>
+      )}
       {(error || store.error) && (
         <p className="notice" role="alert">
           {error || store.error}
@@ -172,7 +202,7 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
         {top}
         {warning}
         <ConditioningBlock
-          key={row.id}
+          key={row.id + (closed ? "-edit" : "-live")}
           store={store}
           date={row.local_date!}
           plan={d.plan}
@@ -297,7 +327,7 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
               exerciseSnapshot: e,
               setNumber: number,
               completed: true,
-              completedAt: stamp.toISOString(),
+              completedAt: saved?.data.completedAt || stamp.toISOString(),
               reps,
               rir,
               techniqueGood: v.good || null,
@@ -319,12 +349,21 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
               local_date: row.local_date,
             },
           );
-        updateSession(store, row.id, {
+        patchSession({
           drafts: {
             ...d.drafts,
             [e.id]: { ...d.drafts?.[e.id], [number]: null },
           },
-          restUntil: undo ? 0 : stamp.getTime() + (d.restSeconds ?? 90) * 1000,
+          ...(!closed && !saved?.data.completed
+            ? {
+                restUntil:
+                  d.restSeconds === 0
+                    ? 0
+                    : stamp.getTime() + (d.restSeconds ?? 90) * 1000,
+              }
+            : !closed && undo
+              ? { restUntil: 0 }
+              : {}),
         });
       });
     });
@@ -338,7 +377,8 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
       plan: { ...d.plan, exerciseIds: next.map((a) => a.id) },
     });
   }
-  const nextIndex = (index + 1) % all.length;
+  const nextIndex = index + 1;
+  const next = all[nextIndex];
   return (
     <main
       className={"live" + (editing ? " typing" : "")}
@@ -531,7 +571,7 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
                 </div>
                 {done && (
                   <small>
-                    {dirty ? "Cambio pendiente" : "✓ Confirmada"} ·{" "}
+                    {dirty ? "Toca ✓ para guardar" : "✓ Confirmada"} ·{" "}
                     {loadLabels[v.basis]}
                   </small>
                 )}
@@ -585,6 +625,14 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
               <button onClick={() => change({ restUntil: 0 })}>Saltar</button>
             </div>
           )}
+          {!closed && !!d.restUntil && !left && (
+            <div className="rest-ready" role="status">
+              <Check size={16} /> Descanso terminado
+            </div>
+          )}
+          {!closed && left > 0 && (
+            <ClockTimer seconds={left} until={d.restUntil} />
+          )}
           <div className="live-tools">
             <button
               onClick={() =>
@@ -594,23 +642,50 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
               <Plus size={16} />
               Serie
             </button>
-            <label>
-              <Timer size={16} />
-              <select
-                aria-label="Descanso automático"
-                value={d.restSeconds ?? 90}
-                onChange={(ev) => change({ restSeconds: +ev.target.value })}
+            {!closed && (
+              <label>
+                <Timer size={16} />
+                <select
+                  aria-label="Descanso automático"
+                  value={d.restSeconds ?? 90}
+                  onChange={(ev) => change({ restSeconds: +ev.target.value })}
+                >
+                  {[0, 30, 60, 90, 120, 180].map((t) => (
+                    <option key={t} value={t}>
+                      {t ? t + " s" : "Sin pausa"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <div className="session-actions">
+            {next && (
+              <button
+                className="cta next-exercise"
+                onClick={() => select(nextIndex)}
               >
-                {[0, 30, 60, 90, 120, 180].map((t) => (
-                  <option key={t} value={t}>
-                    {t ? t + " s" : "Sin pausa"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {index + 1 < all.length && (
-              <button onClick={() => select(nextIndex)}>
-                Siguiente <ChevronRight size={16} />
+                <span>
+                  Siguiente ejercicio <small>{label(next)}</small>
+                </span>
+                <ChevronRight size={21} />
+              </button>
+            )}
+            {closed ? (
+              <button
+                className={next ? "finish-secondary" : "cta"}
+                onClick={back}
+              >
+                <Check size={18} /> Volver al registro
+              </button>
+            ) : (
+              <button
+                className={next ? "finish-secondary" : "cta"}
+                disabled={!count}
+                onClick={end}
+              >
+                <Check size={18} /> Finalizar entrenamiento · {count}{" "}
+                {count === 1 ? "serie" : "series"}
               </button>
             )}
           </div>
@@ -644,32 +719,32 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
             <p>Cada variante conserva su propia carga.</p>
           </details>
           <details className="load-options">
-            <summary>Notas y cierre parcial</summary>
+            <summary>{closed ? "Notas" : "Notas y cierre parcial"}</summary>
             <textarea
               aria-label="Notas"
               value={d.notes || ""}
               onChange={(ev) => change({ notes: ev.target.value })}
             />
-            <button
-              onClick={() =>
-                guard(() => {
-                  const at = new Date().toISOString();
-                  updateSession(store, row.id, {
-                    finishedAt: at,
-                    endedAt: at,
-                    strengthComplete: false,
-                    elapsedSeconds: elapsed,
-                  });
-                  back();
-                })
-              }
-            >
-              <SkipForward size={16} /> Guardar sin completar
-            </button>
+            {!closed && (
+              <button
+                onClick={() =>
+                  guard(() => {
+                    const at = new Date().toISOString();
+                    updateSession(store, row.id, {
+                      finishedAt: at,
+                      endedAt: at,
+                      strengthComplete: false,
+                      restUntil: null,
+                      elapsedSeconds: elapsed,
+                    });
+                    back();
+                  })
+                }
+              >
+                <SkipForward size={16} /> Guardar sin completar
+              </button>
+            )}
           </details>
-          <button className="cta" disabled={!count} onClick={end}>
-            Finalizar entrenamiento · {count} {count === 1 ? "serie" : "series"}
-          </button>
         </>
       )}
     </main>

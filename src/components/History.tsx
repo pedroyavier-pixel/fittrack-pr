@@ -1,3 +1,4 @@
+import { canUsePlayer, elapsedSeconds, isOngoing } from "../lib/session";
 import { RemoveWorkout } from "./RemoveWorkout";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -247,12 +248,14 @@ function strengthData(sets: Row[], id: string) {
 }
 
 export function History({
+  openWorkout,
   store,
   date,
   onDate,
 }: {
   store: FitStore;
   date: string;
+  openWorkout?: (row: Row) => void;
   onDate: (date: string) => void;
 }) {
   useStore(store);
@@ -1027,18 +1030,7 @@ export function History({
             const count = sessionSets.filter(
               (row) => row.data.completed !== false,
             ).length;
-            const duration = session.data.startedAt
-              ? Math.max(
-                  0,
-                  (Date.parse(
-                    session.data.endedAt ||
-                      session.data.finishedAt ||
-                      new Date().toISOString(),
-                  ) -
-                    Date.parse(session.data.startedAt)) /
-                    60000,
-                )
-              : 0;
+            const duration = elapsedSeconds(session) / 60;
             return (
               <article
                 key={session.id}
@@ -1049,7 +1041,7 @@ export function History({
                   <div>
                     <strong>{session.data.title || "Entrenamiento"}</strong>
                     <p className="muted">
-                      {isFinished(session) ? "Completado" : "Sesión incompleta"}{" "}
+                      {isOngoing(session) ? "En curso" : isFinished(session) && session.data.strengthComplete !== false ? "Completado" : "Sesión incompleta"}{" "}
                       ·{" "}
                       {count === 1
                         ? "1 serie completada"
@@ -1061,6 +1053,11 @@ export function History({
                   </div>
                   {controls("workout_sessions", session)}
                 </div>
+                {openWorkout && canUsePlayer(session) && (
+                  <button className="btn ghost" onClick={() => openWorkout(session)}>
+                    {isOngoing(session) ? "Volver al entrenamiento" : "Editar ejercicios y series"}
+                  </button>
+                )}
                 {session.data.notes && <p>{session.data.notes}</p>}
                 {sessionSets.map((row) => (
                   <div className="row" key={row.id}>

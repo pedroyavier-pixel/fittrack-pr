@@ -29,7 +29,7 @@ const version = createHash("sha256")
   .update(await readFile(out + "/index.html"))
   .digest("hex")
   .slice(0, 12);
-const sw = `const CACHE='fittrack-${version}';const BASE=new URL('./',self.location).href;const FILES=${JSON.stringify(["", "index.html", "manifest.webmanifest", ...icons, "strength.jpg", "outdoors.jpg", "iron.jpg", ...poses, ...files])}.map(f=>new URL(f,BASE).href);
+const sw = `const CACHE='fittrack-${version}';const BASE=new URL('./',self.location).href;const FILES=${JSON.stringify(["", "index.html", "manifest.webmanifest", "FitTrack-Descanso.shortcut", ...icons, "strength.jpg", "outdoors.jpg", "iron.jpg", ...poses, ...files])}.map(f=>new URL(f,BASE).href);
 const MODELS=new Set(${JSON.stringify(models)}.map(f=>new URL(f,BASE).pathname));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('fittrack-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -49,6 +49,7 @@ self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET'||u.origin!==self.location.origin||!u.href.startsWith(BASE))return;
  if(e.request.headers.has('authorization'))return;
  if(MODELS.has(u.pathname) && /^\\?v=[0-9]{1,4}$/.test(u.search)){e.respondWith(model(e.request).catch(()=>new Response(null,{status:503})));return;}
+ if(u.href===BASE+'FitTrack-Descanso.shortcut'){e.respondWith(caches.open(CACHE).then(c=>c.match(u.href,{ignoreVary:true})).then(r=>r||fetch(e.request)));return;}
  if(e.request.mode==='navigate'){e.respondWith(caches.open(CACHE).then(c=>c.match(new URL('index.html',BASE).href,{ignoreVary:true})).then(r=>r||fetch(e.request)));return;}
  if(FILES.includes(u.href))e.respondWith(caches.open(CACHE).then(c=>c.match(e.request.url,{ignoreVary:true})).then(c=>c||fetch(e.request)));
 });`;

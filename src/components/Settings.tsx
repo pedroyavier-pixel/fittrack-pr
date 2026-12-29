@@ -1,3 +1,4 @@
+import { ClockTimer } from "./ClockTimer";
 import {PrivateWeek} from "./PrivateWeek"
 import {Steps} from './Steps'
 import {Preferences} from './Insights'
@@ -240,7 +241,10 @@ export function Settings({
             .find((r) => r.data.key === id);
           const row = store.save(
             "exercise_catalog",
-            { ...exercise, ...prior?.data, ...drafts[id], key: id },
+            {
+              ...exercise, ...prior?.data, ...drafts[id], key: id,
+              manualSets: exercise.manualSets || drafts[id].sets !== exercise.sets,
+            },
             { id: prior?.id || seedId(store.userId, "exercise:" + id) },
           );
           catalogIds.set(id, row.id);
@@ -408,6 +412,7 @@ export function Settings({
         </span>
         <ChevronRight size={20} />
       </button>
+      <ClockTimer />
       <div className="tabs" aria-label="Secciones de ajustes">
         {(
           [

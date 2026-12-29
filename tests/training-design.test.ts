@@ -34,13 +34,13 @@ describe('Diseño semanal 3: variedad que conserva referencias',()=>{
   expect(first.plans.flatMap(plan=>plan.exerciseIds)).toContain('romanian-deadlift');
   expect(first.designVersion).toBe(3);
  });
- it('meta y experiencia cambian selección, series y distribución real',()=>{
+ it('meta y experiencia adaptan la selección y distribución sin limitar las series a dos',()=>{
   const experienced=buildGuide(answers({experience:'regular',goal:'strength',minutes:60,days:[1,2,4,5]}));
   const health=buildGuide(answers({experience:'new',goal:'health',minutes:60,days:[1,2,4,5]}));
   expect(main(experienced)).toHaveLength(4);
   expect(main(health)).toHaveLength(2);
   expect(experienced.catalog.every(exercise=>exercise.sets===3)).toBe(true);
-  expect(health.catalog.every(exercise=>exercise.sets===2)).toBe(true);
+  expect(health.catalog.every(exercise=>exercise.sets===3)).toBe(true);
   expect(experienced.plans.flatMap(plan=>plan.exerciseIds)).not.toEqual(health.plans.flatMap(plan=>plan.exerciseIds));
   expect(health.plans.filter(plan=>plan.optional)).toHaveLength(2);
  });

@@ -1,4 +1,5 @@
-import { planOn } from "./lib/session";
+import { canUsePlayer, planOn } from "./lib/session";
+import { SessionAccess } from "./components/SessionAccess";
 import { Steps } from "./components/Steps";
 import { PushSettings } from "./components/PushSettings";
 import { Today } from "./components/Today";
@@ -24,7 +25,7 @@ import {
 import { clearDeviceData } from "./lib/deviceData";
 import { supabase } from "./lib/client";
 import { disablePush } from "./lib/push";
-import { FitStore, useStore } from "./lib/store";
+import { FitStore, useStore, type Row } from "./lib/store";
 import { prDate, dateLabel, weekday, shiftDate, ZONE } from "./lib/time";
 import { profile, initialize } from "./lib/model";
 import Auth from "./components/Auth";
@@ -125,11 +126,23 @@ export function FitTrackShell({
   });
   const [returnView, setReturnView] = useState<View>("today");
   const [live, setLive] = useState<string>();
+  const [duration, setDuration] = useState<{minutes: number; light: boolean}>();
   const [result, setResult] = useState("");
   const [finishedId, setFinishedId] = useState<string>();
   const row = store
     .list("workout_sessions")
-    .find((r) => r.id === live && !r.data.endedAt && !r.data.finishedAt);
+    .find((r) => r.id === live);
+  function showWorkout(r: Row) {
+    if (!canUsePlayer(r)) {
+      setSelected(r.local_date);
+      changeView("history");
+      return;
+    }
+    setLive(r.id);
+    setResult("");
+    setNow(new Date());
+    window.scrollTo(0, 0);
+  }
   useEffect(() => {
     const open = (event: MessageEvent) => {
       if (
@@ -169,10 +182,12 @@ export function FitTrackShell({
   useEffect(() => {
     const tick = () => setNow(new Date());
     const timer = setInterval(tick, 1000);
+    window.addEventListener("pageshow", tick);
     window.addEventListener("focus", tick);
     document.addEventListener("visibilitychange", tick);
     return () => {
       clearInterval(timer);
+      window.removeEventListener("pageshow", tick);
       window.removeEventListener("focus", tick);
       document.removeEventListener("visibilitychange", tick);
     };
@@ -270,10 +285,11 @@ export function FitTrackShell({
           unit={unit}
           back={() => {
             setLive(undefined);
-            changeView("today");
+            window.scrollTo(0, 0);
           }}
           finish={(count) => {
             setFinishedId(row.id);
+            setSelected(row.local_date === today ? undefined : row.local_date);
             setLive(undefined);
             changeView("today");
             setResult(
@@ -409,6 +425,9 @@ export function FitTrackShell({
             </button>
           </div>
         </header>
+        {!p.guideBlocked && !p.trainingPrefs?.alarm && (
+          <SessionAccess store={store} date={date} now={now.getTime()} open={showWorkout} />
+        )}
         <main className="content">
           <Suspense
             fallback={<div className="empty">Cargando tu espacio…</div>}
@@ -538,11 +557,8 @@ export function FitTrackShell({
                 customize={() => setCustomizing(true)}
                 go={changeView}
                 select={(v) => setSelected(v === today ? undefined : v)}
-                run={(r) => {
-                  setLive(r.id);
-                  setResult("");
-                  window.scrollTo(0, 0);
-                }}
+                run={showWorkout}
+                onDuration={setDuration}
               >
                 {view === "today" && (
                   <Steps key={date} store={store} date={date} />
@@ -555,7 +571,7 @@ export function FitTrackShell({
                 <div className="more-training">
                   <details open={plan.type !== "strength"}>
                     <summary>Calendario, registro detallado y cardio</summary>
-                    <Workout key={date} store={store} date={date} unit={unit} />
+                    <Workout key={date} store={store} date={date} unit={unit} duration={duration} />
                   </details>
                   <button
                     className="text-btn"
@@ -573,6 +589,7 @@ export function FitTrackShell({
             )}
             {view === "history" && (
               <History
+                openWorkout={p.guideBlocked || p.trainingPrefs?.alarm ? undefined : showWorkout}
                 store={store}
                 date={date}
                 onDate={(d) => setSelected(d === today ? undefined : d)}
