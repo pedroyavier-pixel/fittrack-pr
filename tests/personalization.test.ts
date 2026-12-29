@@ -152,7 +152,7 @@ describe("personalización: calendario, equipo y experiencia", () => {
     expect(guide.catalog.every((e) => allowed.has(e.id))).toBe(true);
   });
 
-  it("principiantes reciben dos series y personas regulares conservan tres con tiempo suficiente", () => {
+  it("tres series con tiempo suficiente para principiantes y regulares", () => {
     const novice = buildGuide(
       answers({ experience: "new", minutes: 60, goal: "muscle" }),
     );
@@ -160,7 +160,7 @@ describe("personalización: calendario, equipo y experiencia", () => {
       answers({ experience: "regular", minutes: 60, goal: "muscle" }),
     );
     expect(novice.catalog.length).toBeGreaterThan(0);
-    expect(novice.catalog.every((e) => e.sets === 2)).toBe(true);
+    expect(novice.catalog.every((e) => e.sets === 3)).toBe(true);
     expect(regular.catalog.every((e) => e.sets === 3)).toBe(true);
     expect(
       buildGuide(answers({ experience: "regular", minutes: 20 })).catalog.every(

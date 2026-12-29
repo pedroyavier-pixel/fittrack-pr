@@ -1,3 +1,4 @@
+import { additionalSetSeconds, firstSetSeconds, targetSets } from "./volume";
 import { cardioActivities, cardioLabel } from "../data/conditioning";
 import type { Exercise, WorkoutDay } from "../data/training";
 import { exerciseVariants } from "../data/exerciseVariants";
@@ -23,6 +24,84 @@ export const openSession = (s: FitStore) =>
     .filter(isOngoing)
     .sort((a, b) => b.data.startedAt.localeCompare(a.data.startedAt))[0] as
     Row | undefined;
+
+/** Las sesiones externas y antiguas sin ejercicios se editan en Historial. */
+export function canUsePlayer(row: Row) {
+  const { exercises, startedAt, externalStrength, plan } = row.data;
+  return (
+    !externalStrength &&
+    Number.isFinite(Date.parse(startedAt)) &&
+    Array.isArray(exercises) &&
+    exercises.length > 0 &&
+    exercises.every((e) => e?.id && typeof e.name === "string") &&
+    (!plan?.type || plan.type === "strength")
+  );
+}
+
+export function elapsedSeconds(row: Row, now = Date.now()) {
+  const d = row.data;
+  const end = Date.parse(d.finishedAt || d.endedAt);
+  if (Number.isFinite(end) && Number.isFinite(d.elapsedSeconds))
+    return Math.max(0, Math.floor(d.elapsedSeconds));
+  const stop = d.pausedAt || (Number.isFinite(end) ? end : now);
+  return (
+    Math.max(
+      0,
+      Math.floor((stop - Date.parse(d.startedAt) - (d.pausedMs || 0)) / 1000),
+    ) || 0
+  );
+}
+
+export function restRemaining(row: Row, now = Date.now()) {
+  if (!isOngoing(row)) return 0;
+  return Math.max(
+    0,
+    Math.ceil(((row.data.restUntil || 0) - (row.data.pausedAt || now)) / 1000),
+  );
+}
+
+/** Reabrir conserva la fila, la fecha original y sus series. El intervalo
+ * entre cierre y reapertura no cuenta como entrenamiento ni como descanso. */
+export function reopenWorkout(store: FitStore, id: string, now = Date.now()) {
+  const row = store.list("workout_sessions").find((s) => s.id === id);
+  const p = profile(store);
+  if (!row || !canUsePlayer(row) || p.guideBlocked || p.trainingPrefs?.alarm)
+    throw Error("No se puede reanudar este entrenamiento.");
+  if (isOngoing(row)) return row;
+  if (openSession(store))
+    throw Error("Termina la sesión en curso antes de reanudar otra.");
+  const elapsed = elapsedSeconds(row, now);
+  const block = row.data.conditioningState;
+  return store.save(
+    "workout_sessions",
+    {
+      ...row.data,
+      finishedAt: null,
+      endedAt: null,
+      strengthComplete: false,
+      pausedAt: null,
+      restUntil: null,
+      elapsedSeconds: null,
+      pausedMs: Math.max(
+        0,
+        now - Date.parse(row.data.startedAt) - elapsed * 1000,
+      ),
+      ...(block
+        ? {
+            conditioningState: {
+              ...block,
+              status: "running",
+              resumedAt: new Date(now).toISOString(),
+              accumulatedSeconds: elapsed,
+              minutesDraft: "",
+              completedAt: null,
+            },
+          }
+        : {}),
+    },
+    { id, local_date: row.local_date },
+  );
+}
 
 export function workoutChildren(store: FitStore, id: string) {
   // Older imports kept the relationship in the JSON payload.
@@ -328,32 +407,31 @@ export function prepare(
       seconds += duration;
     }
   } else {
+    const targets = new Map<string, number>();
     for (const e of selected) {
-      const first = 45 + (e.unilateral ? 90 : 45);
-      if (seconds + first > budget) {
+      const target = targetSets(e, minutes, returning);
+      const initial = minutes > 30 ? Math.min(target, 3) : 1;
+      const duration =
+        firstSetSeconds(e) + (initial - 1) * additionalSetSeconds(e, rest);
+      if (seconds + duration > budget) {
         omitted.push(e.name);
         continue;
       }
-      seconds += first;
-      result.push({ ...e, sets: 1 });
+      seconds += duration;
+      targets.set(e.id, target);
+      result.push({ ...e, sets: initial });
     }
-    for (
-      let count = 2;
-      count <= Math.max(1, ...selected.map((e) => e.sets));
-      count++
-    ) {
+    // En sesiones cortas reparte el tiempo restante entre los ejercicios.
+    // En las largas completa las series extra configuradas manualmente.
+    let added = true;
+    while (added) {
+      added = false;
       for (const e of result) {
-        const duration = rest + (e.unilateral ? 90 : 45);
-        if (
-          count <=
-            Math.min(
-              returning ? 2 : Infinity,
-              selected.find((x) => x.id === e.id)!.sets,
-            ) &&
-          seconds + duration <= budget
-        ) {
-          e.sets = count;
+        const duration = additionalSetSeconds(e, rest);
+        if (e.sets < targets.get(e.id)! && seconds + duration <= budget) {
+          e.sets++;
           seconds += duration;
+          added = true;
         }
       }
     }
@@ -449,10 +527,27 @@ export function updateSession(
   store: FitStore,
   id: string,
   change: Record<string, unknown>,
+  mode: "live" | "edit" = "live",
 ) {
   const row = store.list("workout_sessions").find((r) => r.id === id);
-  if (!row || row.data.endedAt || row.data.finishedAt)
-    throw Error("Esta sesión ya se cerró.");
+  if (!row || isOngoing(row) !== (mode === "live"))
+    throw Error("El estado de la sesión cambió. Vuelve a abrirla.");
+  if (
+    mode === "edit" &&
+    Object.keys(change).some(
+      (key) =>
+        ![
+          "notes",
+          "config",
+          "drafts",
+          "currentIndex",
+          "plan",
+          "exercises",
+          "setCounts",
+        ].includes(key),
+    )
+  )
+    throw Error("Reanuda el entrenamiento para cambiar su estado.");
   return store.save(
     "workout_sessions",
     { ...row.data, ...change },

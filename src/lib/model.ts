@@ -6,6 +6,7 @@ import {
   type WorkoutDay,
 } from "../data/training";
 import { FitStore, seedId, type Row } from "./store";
+import { defaultSets } from "./volume";
 import { prDate } from "./time";
 export const defaultGoals = { kcal: 2100, protein: 170, carbs: 210, fat: 64 };
 export function profile(store: FitStore) {
@@ -37,14 +38,19 @@ export function foodLibrary(store: FitStore): Food[] {
 }
 export function exerciseLibrary(store: FitStore): Exercise[] {
   const overrides = store.list("exercise_catalog");
-  return exercises.map((e) => ({
-    ...e,
-    ...overrides.find(
+  const p = profile(store);
+  const minutes = p.trainingPrefs?.minutes || p.personalization?.minutes;
+  return exercises.map((e) => {
+    const saved = overrides.find(
       (r) => (r.data.key || r.data.exerciseId || r.data.id) === e.id,
-    )?.data,
-    id: e.id,
-    name: e.name,
-  }));
+    )?.data;
+    // Las guías anteriores guardaban dos series aunque luego cambiara la duración.
+    // Una edición manual y una serie elegida fuera de la guía tienen prioridad.
+    const manualSets = saved?.manualSets ?? (saved?.sets != null && saved.guideVersion == null);
+    const sets = !manualSets && minutes && (saved?.sets || e.sets) <= 3
+      ? defaultSets(minutes) : saved?.sets || e.sets;
+    return { ...e, ...saved, id: e.id, name: e.name, manualSets, sets };
+  });
 }
 export function planFor(store: FitStore, day: number): WorkoutDay {
   return {

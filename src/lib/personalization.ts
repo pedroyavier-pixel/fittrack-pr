@@ -1,3 +1,4 @@
+import { defaultSets } from "./volume";
 import { exercises, type Exercise, type WorkoutDay } from "../data/training";
 import { foods } from "../data/nutrition";
 import {
@@ -370,7 +371,7 @@ function buildLegacyGuide(a: GuideAnswers) {
               : 12;
       return {
         ...e,
-        sets: regular && a.minutes >= 45 && a.goal !== "health" ? 3 : 2,
+        sets: defaultSets(a.minutes),
         minReps,
         maxReps,
         trialLb: e.bodyweight
@@ -441,7 +442,7 @@ function buildModernGuide(a:GuideAnswers){
   const designs=designDays(a,primaryDays);
   if(primaryDays.length<4&&primaryDays.some(day=>primaryDays.includes((day+1)%7)))warnings.push("Tu agenda contiene sesiones principales consecutivas. Se han buscado los huecos más separados disponibles; conserva margen y ajusta el esfuerzo si no has recuperado.");
   if(a.minutes===20&&a.equipment!=="walking")warnings.push("Con 20 minutos, los patrones se reparten entre días A/B/C. Esta selección breve no garantiza cubrir por sí sola todo el volumen semanal de fuerza; puedes revisar más días o tiempo cuando tu agenda lo permita.");
-  const sets=regular&&a.minutes>=45&&a.goal!=="health"&&!enduranceFocus?3:2;
+  const sets=defaultSets(a.minutes);
   const exerciseLimit=a.minutes===20?3:a.minutes===30?4:a.minutes===45?5:6;
   const perExerciseMinutes=sets===3?6:4;
   const selected=new Set<string>();
@@ -542,7 +543,7 @@ export function saveTrainingWeek(store: FitStore, guide: {catalog: Exercise[]; p
         .find((r) => r.data.key === e.id);
       const row = store.save(
         "exercise_catalog",
-        { ...old?.data, ...e, key: e.id, guideVersion },
+        { ...old?.data, ...e, manualSets: e.manualSets ?? false, key: e.id, guideVersion },
         { id: old?.id || seedId(store.userId, `guide-exercise-${e.id}`) },
       );
       exerciseRows.set(e.id, row.id);

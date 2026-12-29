@@ -7,6 +7,8 @@ export interface Exercise {
   name: string;
   muscles: string;
   sets: number;
+  /** Las series elegidas a mano se respetan al ajustar la duración. */
+  manualSets?: boolean;
   minReps: number;
   maxReps: number;
   trialLb: number;

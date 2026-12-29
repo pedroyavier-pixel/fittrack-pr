@@ -755,7 +755,7 @@ input[type="radio"] {
 .breakbar b,
 .breakbar button,
 .breakbar svg,
-.live-tools button:last-child {
+.live-tools button:first-child {
   color: var(--orange);
 }
 .breakbar button,
@@ -1710,4 +1710,139 @@ button.remove-workout,
 .confirm-workout .btn:last-child {
   background: #ff827a;
   color: #140707;
+}
+
+/* Sesión activa y registro corregible */
+.session-access,
+.review-workout,
+.review-workout button,
+.finish-secondary,
+.volume-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.session-access {
+  width: min(100% - 2 * var(--pad), 1140px);
+  padding: 10px 14px;
+  text-align: left;
+  margin: 0 auto;
+  background: var(--panel);
+  color: #f5f5f5;
+  border-radius: 16px;
+  border: 1px solid var(--rule);
+  min-height: 56px;
+  font-size: 15px;
+}
+.session-access.ongoing {
+  position: sticky;
+  z-index: 22;
+  top: calc(4px + env(safe-area-inset-top));
+  background: #2c211a;
+  border-color: #684027;
+  box-shadow: 0 8px 24px #0003;
+}
+.session-access span { min-width: 0; flex: 1; }
+.session-access small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #c3c2c2;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.session-access svg, .session-access b, .review-workout button, .edit-workout {
+  flex-shrink: 0;
+  color: var(--orange);
+}
+.session-access > b { font-size: 13px; }
+.review-workout {
+  margin-bottom: 12px;
+  padding: 6px 14px;
+  background: var(--panel);
+  border-radius: 14px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.review-workout small {display:block; color: #b9b9be; margin-top: 2px;}
+.review-workout button, .edit-workout {font-size: 14px; min-height: 44px; font-weight: 600;}
+.volume-line {
+  margin: 12px 0 0;
+  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: space-between;
+  color: #bbbcc0;
+}
+.volume-line strong { color: #e6e7ea; }
+.rest-ready {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  gap: 8px;
+  background: #14312e;
+  color: #b6e6de;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.session-actions {
+  display: grid;
+  gap: 9px;
+  margin: 10px 0 14px;
+}
+.next-exercise {
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 18px;
+}
+.next-exercise small {
+  display:block;
+  font-size: 13px;
+  letter-spacing: 0;
+  margin-top: 3px;
+  font-weight: 500;
+}
+.next-exercise svg { flex-shrink: 0; }
+.finish-secondary {
+  min-height: 48px;
+  justify-content: center;
+  background: var(--panel);
+  border-radius: 15px;
+  color: #ebebee;
+  font-size: 14px;
+  font-weight: 600;
+  width: 100%;
+  padding: 8px;
+}
+.finish-secondary:disabled {opacity:.58;}
+.clock-setup {
+  margin-block: 8px;
+  padding: 0 14px;
+  font-size: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 15px;
+  color: #cccdd1;
+  line-height: 1.45;
+}
+.clock-setup > summary {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  font-weight: 600;
+  gap: 9px;
+}
+.clock-setup > summary::after {content:"+"; color:var(--orange); margin-left:auto;}
+.clock-setup[open] > summary::after {content:"−";}
+.clock-setup summary svg, .clock-setup a:not(.btn) {color:var(--orange);}
+.clock-setup[open] {padding-bottom: 12px;}
+.clock-setup p {margin: 10px 0;}
+.clock-setup a {display:flex; align-items:center; min-height:44px; font-weight:600;}
+@media (max-width: 365px) {
+  .saved-workout {flex-wrap: wrap;gap:0;padding:7px 12px;}
+  .saved-workout > button:first-child {flex-basis:100%;}
+  .session-access {gap: 6px; font-size:14px;}
+  .review-workout {padding-inline:10px; font-size:13px;}
+  .breakbar {gap: 5px; font-size:13px;}
 }
