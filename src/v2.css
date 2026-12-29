@@ -1839,6 +1839,26 @@ button.remove-workout,
 .clock-setup[open] {padding-bottom: 12px;}
 .clock-setup p {margin: 10px 0;}
 .clock-setup a {display:flex; align-items:center; min-height:44px; font-weight:600;}
+.clock-setup .clock-on {
+  font-size: 12px;
+  color: var(--orange);
+}
+.clock-auto {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+  border-block: 1px solid var(--rule);
+  font-weight: 600;
+  cursor: pointer;
+}
+.clock-auto input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--orange);
+}
+.clock-setup a.btn {white-space: normal; text-align: center;}
 @media (max-width: 365px) {
   .saved-workout {flex-wrap: wrap;gap:0;padding:7px 12px;}
   .saved-workout > button:first-child {flex-basis:100%;}

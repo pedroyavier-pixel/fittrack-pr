@@ -45,6 +45,7 @@ describe("Privacidad en el dispositivo", () => {
       "ft-push:a",
       "ft-push:a:test",
       "fittrack-rest:a",
+      "ft-clock-auto:a",
       "fittrack:home:a",
       "fittrack-v1:b",
     ]) {

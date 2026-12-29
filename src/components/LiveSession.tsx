@@ -1,4 +1,5 @@
 import { ClockTimer } from "./ClockTimer";
+import { requestClockForSet } from "../lib/iphoneTimer";
 import { rules } from "../lib/evidence";
 import { useState } from "react";
 import {
@@ -316,6 +317,10 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
           "Esta carga supera las mancuernas disponibles en tu perfil.",
         );
       const stamp = new Date();
+      const newSet = !closed && !paused && !saved?.data.completed;
+      const restSeconds = d.restSeconds ?? 90;
+      const restUntil =
+        newSet && restSeconds > 0 ? stamp.getTime() + restSeconds * 1000 : 0;
       store.transaction(() => {
         if (undo) store.remove("workout_sets", saved!);
         else
@@ -354,18 +359,10 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
             ...d.drafts,
             [e.id]: { ...d.drafts?.[e.id], [number]: null },
           },
-          ...(!closed && !saved?.data.completed
-            ? {
-                restUntil:
-                  d.restSeconds === 0
-                    ? 0
-                    : stamp.getTime() + (d.restSeconds ?? 90) * 1000,
-              }
-            : !closed && undo
-              ? { restUntil: 0 }
-              : {}),
+          ...(newSet || (!closed && undo) ? { restUntil } : {}),
         });
       });
+      if (restUntil) requestClockForSet(store.userId, restUntil);
     });
   }
   function swap(id: string) {
@@ -631,7 +628,11 @@ export function LiveSession({ store, row, now, unit, back, finish }: Props) {
             </div>
           )}
           {!closed && left > 0 && (
-            <ClockTimer seconds={left} until={d.restUntil} />
+            <ClockTimer
+              userId={store.userId}
+              seconds={left}
+              until={d.restUntil}
+            />
           )}
           <div className="live-tools">
             <button

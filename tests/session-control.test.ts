@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type WorkoutDay } from "../src/data/training";
 import { FitStore } from "../src/lib/store";
 import { prDate } from "../src/lib/time";
-import { timerLink } from "../src/components/ClockTimer";
+import { timerLink } from "../src/lib/iphoneTimer";
 import {
   canUsePlayer,
   elapsedSeconds,

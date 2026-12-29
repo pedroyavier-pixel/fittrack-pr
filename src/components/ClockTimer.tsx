@@ -1,31 +1,59 @@
 import { Timer } from "lucide-react";
+import { useState } from "react";
+import {
+  autoClockEnabled,
+  isIPhone,
+  setAutoClock,
+  shortcutName,
+  timerLink,
+} from "../lib/iphoneTimer";
 import { formatTime } from "../lib/time";
 
-const shortcutName = "FitTrack Descanso";
-export function timerLink(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds <= 0) return;
-  return (
-    "shortcuts://run-shortcut?name=" +
-    encodeURIComponent(shortcutName) +
-    "&input=text&text=" +
-    Math.ceil(seconds)
-  );
-}
-
 export function ClockTimer({
+  userId,
   seconds,
   until,
 }: {
+  userId: string;
   seconds?: number;
   until?: number;
 }) {
-  if (!/iPhone|iPod/.test(navigator.userAgent)) return null;
+  const [automatic, setAutomatic] = useState(() => autoClockEnabled(userId));
+  const [error, setError] = useState(false);
+  if (!isIPhone()) return null;
   return (
     <details className="clock-setup">
       <summary>
-        <Timer size={17} />{" "}
+        <Timer size={17} />
         {seconds ? "Usar el reloj del iPhone" : "Descanso en la Dynamic Island"}
+        {automatic && <span className="clock-on">Auto</span>}
       </summary>
+      <label className="clock-auto">
+        <input
+          role="switch"
+          type="checkbox"
+          checked={automatic}
+          onChange={(event) => {
+            const enabled = event.target.checked;
+            try {
+              setAutoClock(userId, enabled);
+              setAutomatic(enabled);
+              setError(false);
+            } catch {
+              setError(true);
+            }
+          }}
+        />
+        Iniciar al confirmar una serie
+      </label>
+      {error && (
+        <p role="alert">No se pudo guardar la opción en este iPhone.</p>
+      )}
+      <p>
+        {automatic
+          ? "Desde la próxima serie, al tocar ✓ FitTrack pedirá a Atajos que inicie el temporizador. iOS puede pedir confirmación."
+          : "Instala el atajo una vez y activa esta opción para iniciar el descanso en Reloj al tocar ✓."}
+      </p>
       {seconds && until ? (
         <a
           className="btn primary"
@@ -36,13 +64,10 @@ export function ClockTimer({
             else e.preventDefault();
           }}
         >
-          Iniciar en Reloj · {formatTime(seconds)}
+          {automatic ? "Si no empezó, iniciar en Reloj" : "Iniciar en Reloj"} ·{" "}
+          {formatTime(seconds)}
         </a>
       ) : null}
-      <p>
-        Por primera vez, descarga el atajo, ábrelo en Archivos y añádelo con el
-        nombre <b>{shortcutName}</b>.
-      </p>
       <a
         href={import.meta.env.BASE_URL + "FitTrack-Descanso.shortcut"}
         download="FitTrack Descanso.shortcut"
@@ -50,9 +75,12 @@ export function ClockTimer({
         Descargar atajo de Apple
       </a>
       <p>
-        Durante el descanso, toca «Iniciar en Reloj». Solo se envían los
-        segundos restantes. El temporizador del iPhone sigue al cerrar FitTrack.
-        Si cambias o saltas el descanso, ajústalo también en Reloj.
+        Abre la descarga en Archivos y añade el atajo con el nombre{" "}
+        <b>{shortcutName}</b>. Solo recibe los segundos restantes.
+      </p>
+      <p>
+        Reloj sigue contando al cerrar FitTrack. Si cambias o saltas el
+        descanso, ajústalo también en Reloj.
       </p>
       <details>
         <summary>Crear el atajo a mano</summary>

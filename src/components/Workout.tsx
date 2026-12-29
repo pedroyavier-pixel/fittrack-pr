@@ -4,6 +4,7 @@ import { RemoveWorkout } from "./RemoveWorkout";
 import {Movement,label,ActivityDemo} from "./Movement";
 import {elapsedSeconds, isOngoing, openSession, planOn, prepare, reopenWorkout, restRemaining, updateSession as patchLive} from "../lib/session";
 import { ClockTimer } from "./ClockTimer";
+import { requestClockForSet } from "../lib/iphoneTimer";
 import {WeekOverview} from "./WeekOverview";
 import {exerciseVariants,variantNotice} from "../data/exerciseVariants";
 import { useEffect, useState, useRef } from "react";
@@ -172,12 +173,16 @@ export function Workout({ store, date, unit, duration }: WorkoutProps) {
       });
     }, setError);
   }
-  function startRest(index?: number) {
+  function startRest(index?: number, newSet = false) {
     if (!session || !isOngoing(session) || session.data.pausedAt) return;
-    safeSave(() => updateSession({
-      restUntil: restSeconds ? Date.now() + restSeconds * 1000 : null,
-      ...(index == null ? {} : { currentIndex: index }),
-    }), setError);
+    safeSave(() => {
+      const until = restSeconds > 0 ? Date.now() + restSeconds * 1000 : null;
+      updateSession({
+        restUntil: until,
+        ...(index == null ? {} : { currentIndex: index }),
+      });
+      if (newSet && until) requestClockForSet(store.userId, until);
+    }, setError);
   }
   return (
     <div className="stack workout-page">
@@ -337,7 +342,7 @@ export function Workout({ store, date, unit, duration }: WorkoutProps) {
               </button>
             </div>
           )}
-          {restLeft > 0 && !session?.data.pausedAt && <ClockTimer seconds={restLeft} until={restUntil} />}
+          {restLeft > 0 && !session?.data.pausedAt && <ClockTimer userId={store.userId} seconds={restLeft} until={restUntil} />}
           <div className="stack" ref={list}>
             {plannedExercises.map((exercise, index) => (
               <ExerciseCard
@@ -351,7 +356,7 @@ export function Workout({ store, date, unit, duration }: WorkoutProps) {
                 allSets={sets}
                 onSaved={() => {
                   setNow(Date.now());
-                  startRest(index);
+                  startRest(index, true);
                 }}
                 onRest={() => startRest(index)}
                 onSkip={() =>
@@ -869,7 +874,7 @@ function SetRow({
           setNumber: number,
           bodyweightMode: exercise.bodyweight ? mode : null,
           equipment,
-          completedAt: completed ? new Date().toISOString() : null,
+          completedAt: completed ? row?.data.completedAt || new Date().toISOString() : null,
         },
         {
           id:
@@ -879,7 +884,7 @@ function SetRow({
           local_date: date,
         },
       );
-      if (completed) onCompleted();
+      if (completed && !row?.data.completed) onCompleted();
     }, setError);
   }
   function remove() {
