@@ -12,7 +12,7 @@ if [[ "${1:-}" != simulator-* ]]; then
 fi
 build=(xcodebuild -quiet -project ios/FitTrack.xcodeproj -scheme FitTrack -derivedDataPath "$out/Derived")
 if [[ "${1:-}" == simulator || "${1:-}" == simulator-* ]]; then
-  # Los equipos con varios Xcode pueden tener simuladores posteriores al SDK activo.
+  # Prueba el SDK del compilador y, en una ejecución separada, el último iOS instalado.
   sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
   device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys
 sdk=tuple(map(int,sys.argv[1].split(".")[:2]))
@@ -20,7 +20,7 @@ phones=[]
 for runtime,devices in json.load(sys.stdin)["devices"].items():
     if ".iOS-" not in runtime: continue
     v=tuple(map(int,runtime.split(".iOS-")[-1].split("-")[:2]))
-    if v < (17,0) or v > sdk: continue
+    if v < (17,0) or (sys.argv[2] != "latest" and v > sdk): continue
     for d in devices:
         name=d["name"]
         if name.startswith("iPhone") and "Pro" in name:
@@ -28,7 +28,7 @@ for runtime,devices in json.load(sys.stdin)["devices"].items():
 if phones:
     version,_,name,device=max(phones)
     print(name,"· iOS",".".join(map(str,version)),file=sys.stderr)
-    print(device)' "$sdk")"
+    print(device)' "$sdk" "${FITTRACK_SIMULATOR:-sdk}")"
   test -n "$device" || { echo 'Instala la plataforma iOS y un simulador Pro en Xcode.'; exit 1; }
   if [[ "$1" == simulator || "$1" == simulator-build ]]; then
     "${build[@]}" -configuration Debug -destination "platform=iOS Simulator,id=$device" build
@@ -42,11 +42,34 @@ if phones:
   app=com.pedroyavier.fittrackpr
   folder="$(xcrun simctl get_app_container "$device" "$app" data)"
   status="$folder/tmp/fittrack-check"
-  : > "$status"
-  xcrun simctl launch --terminate-running-process "$device" "$app" -FitTrackSmoke
-  for ((i=0;i<105;i++)); do
+  for attempt in 1 2; do
+    : > "$status"
+    launch="$(xcrun simctl launch --terminate-running-process "$device" "$app" -FitTrackSmoke)"
+    echo "$launch"
+    pid="${launch##* }"
+    for ((i=0;i<120;i++)); do
+      if [[ -s "$status" ]]; then break; fi
+      if [[ "$pid" =~ ^[0-9]+$ ]] && ! kill -0 "$pid" 2>/dev/null; then break; fi
+      sleep 1
+    done
     if [[ -s "$status" ]]; then break; fi
-    sleep 1
+    echo "El simulador no devolvió el resultado, intento $attempt"
+    # No se registran cuentas ni datos del dispositivo. Esta prueba usa el acceso sin autenticar.
+    if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+      python3 - <<'PY'
+import json,pathlib
+folder=pathlib.Path.home()/"Library/Logs/DiagnosticReports"
+for f in sorted(folder.glob("FitTrack*.ips"))[-3:]:
+    try:
+        data=json.loads(f.read_text().split("\n",1)[1])
+        print(f.name,data.get("exception"),str(data.get("termination"))[:750])
+        for thread in data.get("threads",[]):
+            if thread.get("triggered"):
+                print([frm.get("symbol","?")[:80] for frm in thread["frames"][:15]])
+    except (ValueError,KeyError,IndexError): pass
+PY
+    fi
+    sleep 10
   done
   xcrun simctl io "$device" screenshot "$out/iPhone.png"
   echo "Prueba del acceso, 3D y puente nativo en el simulador"
