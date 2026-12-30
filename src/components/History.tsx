@@ -691,8 +691,7 @@ export function History({
         </div>
       </section>
       <div
-        className="row"
-        style={{ overflowX: "auto", paddingBottom: 5 }}
+        className="row history-filters"
         aria-label="Filtrar historial"
       >
         {(

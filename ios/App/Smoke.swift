@@ -2,6 +2,31 @@ import WebKit
 import UIKit
 
 extension HomeController {
+    private func touchCheck(_ web: WKWebView) -> String {
+        let scroll = web.scrollView
+        guard let observer = scroll.gestureRecognizers?.compactMap({ $0 as? SingleTouchGuard }).first,
+              observer.isEnabled else { return "GUARD" }
+        // Ejecutar la misma transición que con los dedos, sin inyectar eventos
+        // en los botones ni modificar ningún dato de la cuenta.
+        guard observer.numberOfTouches == 0 else { return "BUSY" }
+        let pan = scroll.panGestureRecognizer
+        let wasEnabled = pan.isEnabled
+        observer.updateTouches(1)
+        let first = pan.isEnabled == wasEnabled
+        observer.updateTouches(2)
+        let held = !pan.isEnabled
+        observer.updateTouches(1)
+        let stillHeld = !pan.isEnabled
+        observer.updateTouches(0)
+        var failures: [String] = []
+        if !wasEnabled || !first || !held || !stillHeld || !pan.isEnabled { failures.append("PAN") }
+        if scroll.minimumZoomScale != 1 || scroll.maximumZoomScale != 1 || scroll.zoomScale != 1 {
+            failures.append("SCALE")
+        }
+        if scroll.bouncesZoom { failures.append("BOUNCE") }
+        return failures.isEmpty ? "OK" : failures.joined(separator: "-")
+    }
+
     // Solo con el argumento de Xcode -FitTrackCheckUI. Se guarda el resultado y
     // el PID para distinguir arranques, nunca una captura ni datos de la sesión.
     func checkVisibleContent(_ web: WKWebView) {
@@ -39,7 +64,7 @@ extension HomeController {
                     return data.filter { $0 > 90 }.count > 24
                 }
                 let file = FileManager.default.temporaryDirectory.appendingPathComponent("fittrack-visible")
-                let status = visible ? "OK" : "BLANK"
+                let status = visible ? self.touchCheck(web) : "BLANK"
                 try? "\(ProcessInfo.processInfo.processIdentifier) \(status)".write(to: file, atomically: true, encoding: .utf8)
             }
         }
@@ -53,6 +78,10 @@ extension HomeController {
     // Solo para el simulador de integración. No abre una cuenta ni crea registros.
     func runSmokeCheck(_ web: WKWebView) {
         #if targetEnvironment(simulator)
+        guard touchCheck(web) == "OK" else {
+            recordCheck("Los gestos de dos dedos siguen habilitados")
+            return
+        }
         let script = """
         for(let n=0;n<120&&!document.querySelector('.auth-page input');n++)
           await new Promise(resolve=>setTimeout(resolve,100));

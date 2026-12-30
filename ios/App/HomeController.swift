@@ -2,6 +2,59 @@ import WebKit
 import UIKit
 import SafariServices
 
+// WebKit puede restablecer el número de toques de su propio reconocedor.
+// Observa el gesto sin retrasar los botones ni sustituir el delegado de WebKit.
+final class SingleTouchGuard: UIGestureRecognizer {
+    private var fingers = Set<UITouch>()
+    private weak var pausedPan: UIPanGestureRecognizer?
+
+    init(scroll: UIScrollView) {
+        super.init(target: nil, action: nil)
+        allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        cancelsTouchesInView = false
+        scroll.addGestureRecognizer(self)
+    }
+
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    func updateTouches(_ count: Int) {
+        if count == 0 {
+            pausedPan?.isEnabled = true
+            pausedPan = nil
+        } else if count >= 2, let scroll = view as? UIScrollView, pausedPan == nil {
+            if #available(iOS 17.4, *) { scroll.stopScrollingAndZooming() }
+            if scroll.panGestureRecognizer.isEnabled {
+                pausedPan = scroll.panGestureRecognizer
+                pausedPan?.isEnabled = false
+            }
+        }
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        fingers.formUnion(touches)
+        updateTouches(fingers.count)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        fingers.subtract(touches)
+        updateTouches(fingers.count)
+        if fingers.isEmpty { state = .failed }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        touchesEnded(touches, with: event)
+    }
+
+    override func reset() {
+        super.reset()
+        fingers.removeAll()
+        updateTouches(0)
+    }
+}
+
 @MainActor
 final class HomeController: UIViewController, WKUIDelegate, WKNavigationDelegate {
     static var pending: String?
@@ -30,12 +83,15 @@ final class HomeController: UIViewController, WKUIDelegate, WKNavigationDelegate
         configuration.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "fittrack")
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.allowsInlineMediaPlayback = true
+        configuration.ignoresViewportScaleLimits = false
         web = WKWebView(frame: .zero, configuration: configuration)
         web.uiDelegate = self
         web.navigationDelegate = self
         web.isOpaque = false
         web.backgroundColor = UIColor(white: 0.063, alpha: 1)
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        _ = SingleTouchGuard(scroll: web.scrollView)
+        configureSingleTouch()
         web.allowsLinkPreview = false
         let container = UIView()
         container.backgroundColor = web.backgroundColor
@@ -53,6 +109,14 @@ final class HomeController: UIViewController, WKUIDelegate, WKNavigationDelegate
         events.addObserver(self, selector: #selector(uncover), name: UIApplication.willEnterForegroundNotification, object: nil)
         events.addObserver(self, selector: #selector(cover), name: UIApplication.didEnterBackgroundNotification, object: nil)
         events.addObserver(self, selector: #selector(unavailable), name: .init("FitTrackActivityUnavailable"), object: nil)
+    }
+
+    private func configureSingleTouch() {
+        let scroll = web.scrollView
+        scroll.minimumZoomScale = 1
+        scroll.maximumZoomScale = 1
+        scroll.pinchGestureRecognizer?.isEnabled = false
+        scroll.bouncesZoom = false
     }
 
     private func configureStartup() {
@@ -126,6 +190,8 @@ final class HomeController: UIViewController, WKUIDelegate, WKNavigationDelegate
                 return
             }
             self.opening = nil
+            // El primer dibujo de la página aplica los límites del viewport.
+            self.configureSingleTouch()
             self.spinner.stopAnimating()
             self.startup.isHidden = true
             self.web.accessibilityElementsHidden = false
@@ -148,6 +214,7 @@ final class HomeController: UIViewController, WKUIDelegate, WKNavigationDelegate
         mask = screen
     }
     @objc private func uncover() {
+        if mask != nil { configureSingleTouch() }
         mask?.removeFromSuperview()
         mask = nil
     }

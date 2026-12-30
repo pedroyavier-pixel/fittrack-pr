@@ -17,9 +17,19 @@ for (const path of [
   if (existsSync(resolve(dir, path))) await unlink(resolve(dir, path));
 }
 const { writeFile } = await import("node:fs/promises");
+// Solo la app de iPhone fija la escala en WebKit. La web conserva el zoom
+// mediante los controles del navegador y el teclado.
+const viewport = "width=device-width, initial-scale=1, viewport-fit=cover";
+if (!html.includes(viewport))
+  throw Error("Revisa la escala de la app de iPhone.");
 await writeFile(
   resolve(dir, "index.html"),
-  html.replace(/<link rel="manifest"[^>]*>/, ""),
+  html
+    .replace(/<link rel="manifest"[^>]*>/, "")
+    .replace(
+      viewport,
+      viewport + ", minimum-scale=1, maximum-scale=1, user-scalable=no",
+    ),
 );
 const models = await readdir(resolve(dir, "equipment/glb"));
 if (!existsSync(resolve(dir, "rig/FitTrack.glb")) || models.length < 27)

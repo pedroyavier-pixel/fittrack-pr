@@ -101,6 +101,18 @@ final class WebKitCheck: NSObject, WKScriptMessageHandlerWithReply, WKNavigation
         if(!crypto.randomUUID() || !await window.webkit.messageHandlers.fittrack.postMessage({op:"status"}))return "Sin puente";
         localStorage.setItem("test","ok");
         if(localStorage.getItem("test")!=="ok")return "Sin almacenamiento";
+        const fireTouch=(type,count)=>{
+          const event=new Event(type,{bubbles:true,cancelable:true});
+          Object.defineProperty(event,"touches",{value:Array(count)});
+          return document.body.dispatchEvent(event);
+        };
+        const locked=()=>getComputedStyle(document.documentElement).overflowY==="hidden";
+        if(!fireTouch("touchstart",1) || fireTouch("touchstart",2) ||
+           fireTouch("gesturestart",2) || fireTouch("gesturechange",2) || !locked() ||
+           fireTouch("touchend",1) || fireTouch("touchmove",1) || fireTouch("touchend",0))
+          return "Falló el bloqueo de dos dedos";
+        if(!fireTouch("touchstart",1) || locked() || !fireTouch("touchend",0))
+          return "El siguiente toque quedó bloqueado";
         const r=await fetch("/rig/FitTrack.glb?v=4");
         const header=await (await r.blob()).slice(0,4).text();
         if(!r.ok||header!=="glTF")return "Fallo GLB "+r.status+' '+r.type+' '+header;

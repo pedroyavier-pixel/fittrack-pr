@@ -2,6 +2,10 @@
 
 La app necesita iOS 17 o posterior. Usa tu cuenta habitual de FitTrack. La versión web puede seguir instalada y cada una tiene su propia copia local. Antes de cambiar de una a otra, espera a que se sincronicen los datos pendientes. Evita modificar la misma sesión desde dos dispositivos a la vez.
 
+## Gestos en la pantalla
+
+Usa un dedo para desplazarte o girar el modelo 3D. Si apoyas otro dedo, se bloquean el desplazamiento y la ampliación. Levanta ambos antes de continuar. Para acercar el modelo, usa el botón de la lupa en el visor.
+
 ## Entrar sin contraseña
 
 En la app de iPhone, pulsa **Entrar con un enlace por correo**, escribe el correo de tu cuenta y elige **Recibir enlace de acceso**. Abre el correo más reciente en ese mismo iPhone. Si iOS pide confirmación, toca **Abrir**. Si el lector de correo detiene el salto, toca **Abrir FitTrack** en la página de retorno. Los enlaces anteriores a esta actualización siguen apuntando a la web.
