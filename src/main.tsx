@@ -1,3 +1,4 @@
+import { isNativeIOS, prepareIOS } from "./lib/ios";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
@@ -6,11 +7,12 @@ if (import.meta.env.PROD && window.top !== window.self) {
   document.body.textContent = "Abre FitTrack directamente en tu navegador.";
   throw new Error("FitTrack requiere una ventana independiente.");
 }
+prepareIOS();
 const root = createRoot(document.getElementById("root")!);
 if (import.meta.env.MODE === "demo")
   import("./demo").then(({ preview }) => root.render(preview()));
 else root.render(<App />);
-if ("serviceWorker" in navigator)
+if (!isNativeIOS() && "serviceWorker" in navigator)
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register(import.meta.env.BASE_URL + "sw.js", {

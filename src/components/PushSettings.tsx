@@ -1,3 +1,5 @@
+import { isNativeIOS } from "../lib/ios";
+import { IOSRest } from "./IOSRest";
 import { useEffect, useRef, useState } from "react";
 import { Bell, BellOff, BellRing, Check, Share } from "lucide-react";
 import {
@@ -17,7 +19,8 @@ export function PushSettings({ store }: { store: FitStore }) {
     preview = import.meta.env.MODE === "demo";
   const { supported, needsInstall, ios } = pushSupport();
   const permission = supported ? Notification.permission : "default";
-  const canRegister = !preview && supported && !needsInstall;
+  const native = isNativeIOS();
+  const canRegister = !native && !preview && supported && !needsInstall;
   const localKey = "ft-push:" + userId;
   const pendingKey = localKey + ":test";
   const [subscription, setSub] = useState<string | null>(null),
@@ -137,6 +140,7 @@ export function PushSettings({ store }: { store: FitStore }) {
   );
   return (
     <section className="push-card reminders">
+      {native ? <><IOSRest notifications/><IOSRest/></> : <>
       <h2 role="status">
         <Icon size={22} />
         {status}
@@ -219,11 +223,12 @@ export function PushSettings({ store }: { store: FitStore }) {
           )}
         </>
       )}
+      </>}
       {message && <p role="status">{message}</p>}
-      {store.cache.queue.length > 0 && (
+      {!native && store.cache.queue.length > 0 && (
         <p>Hay cambios sin sincronizar. Los avisos aún pueden llegar.</p>
       )}
-      <details open={!!registered}>
+      <details open={native || !!registered}>
         <summary>Días y horas</summary>
         <p>
           Hora de Puerto Rico. Elige tus días de fuerza. El segundo aviso solo
@@ -252,7 +257,7 @@ export function PushSettings({ store }: { store: FitStore }) {
           {schedule("first")}
           {schedule("second")}
         </div>
-        {(["paused", "weekly", "walk"] as const).map((k, i) => (
+        {(["paused", "weekly", "walk"] as const).filter(k=>!native||k!=="walk").map((k, i) => (
           <label key={k} className="check-row">
             <input
               type="checkbox"
@@ -297,14 +302,14 @@ export function PushSettings({ store }: { store: FitStore }) {
         )}
         {saved && <p role="status">{saved}</p>}
       </details>
-      <details>
+      {!native && <details>
         <summary>Si no llegó el aviso</summary>
         <p>
           Revisa Notificaciones y Concentración en Ajustes. Abre la app
           instalada y vuelve a comprobar el registro. Espera un minuto entre
           pruebas.
         </p>
-      </details>
+      </details>}
       {registered && (
         <button
           disabled={busy}

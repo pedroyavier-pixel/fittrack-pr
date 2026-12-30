@@ -1,3 +1,5 @@
+import { isNativeIOS, iosRequest } from "./lib/ios";
+import { listenToIOS } from "./lib/iosWorkout";
 import { canUsePlayer, planOn } from "./lib/session";
 import { SessionAccess } from "./components/SessionAccess";
 import { Steps } from "./components/Steps";
@@ -62,6 +64,8 @@ export default function App() {
     let initialized = false;
     const update = (next: Session | null) => {
       if (current && current !== next?.user.id) clearDeviceData(current);
+      if (isNativeIOS() && (!next || (current && current !== next.user.id)))
+        void iosRequest({op:"logout"}).catch(()=>{});
       current = next?.user.id;
       setSession(next);
     };
@@ -176,6 +180,17 @@ export function FitTrackShell({
   const [selected, setSelected] = useState<string>();
   const [notice, setNotice] = useState("");
   useEffect(() => store.start(), [store]);
+  useEffect(() => listenToIOS(store, (kind, active) => {
+    if (active) showWorkout(active);
+    else {
+      setSelected(undefined);
+      setView(kind === "weekly" ? "progress" : "today");
+      window.scrollTo(0, 0);
+    }
+  }), [store]);
+  useEffect(() => {
+    if (isNativeIOS() && store.hydrated) void iosRequest({op:"ready"}).catch(()=>{});
+  }, [store,store.hydrated]);
   useEffect(() => {
     if (store.hydrated) initialize(store);
   }, [store, store.hydrated]);

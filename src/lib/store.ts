@@ -1,3 +1,4 @@
+import { iosRequest, isNativeIOS } from "./ios";
 import { useEffect, useState } from "react";
 import { supabase } from "./client";
 import { prDate, shiftDate } from "./time";
@@ -355,6 +356,11 @@ export function exportFile(
   content: string,
   type = "application/json",
 ) {
+  if (isNativeIOS()) {
+    void iosRequest({op:"share",file:filename,text:content})
+      .catch(()=>alert("No se pudo compartir la exportación."));
+    return;
+  }
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement("a");
   a.href = url;

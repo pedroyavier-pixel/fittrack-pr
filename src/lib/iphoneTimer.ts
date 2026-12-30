@@ -1,3 +1,4 @@
+import { isNativeIOS } from "./ios";
 import { clockPreferenceKey } from "./deviceData";
 
 export const shortcutName = "FitTrack Descanso";
@@ -31,7 +32,7 @@ export function setAutoClock(userId: string, enabled: boolean) {
 // Solo desde el toque en ✓, después del guardado local y antes de perder
 // la activación del usuario. Recargar o sincronizar nunca abre Atajos.
 export function requestClockForSet(userId: string, restUntil: number) {
-  if (!restUntil || !autoClockEnabled(userId)) return;
+  if (isNativeIOS() || !restUntil || !autoClockEnabled(userId)) return;
   const url = timerLink((restUntil - Date.now()) / 1000);
   if (!url) return;
   try {

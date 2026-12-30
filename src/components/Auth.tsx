@@ -1,3 +1,4 @@
+import { isNativeIOS } from "../lib/ios";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Mail } from "lucide-react";
 import { supabase } from "../lib/client";
@@ -20,7 +21,7 @@ export default function Auth() {
           : await supabase.auth.signInWithOtp({
               email,
               options: {
-                emailRedirectTo: location.origin + import.meta.env.BASE_URL,
+                emailRedirectTo: isNativeIOS() ? "https://pedroyavier-pixel.github.io/fittrack-pr/" : location.origin + import.meta.env.BASE_URL,
               },
             });
         if (error) throw error;
@@ -35,7 +36,7 @@ export default function Auth() {
           email,
           password,
           options: {
-            emailRedirectTo: location.origin + import.meta.env.BASE_URL,
+            emailRedirectTo: isNativeIOS() ? "https://pedroyavier-pixel.github.io/fittrack-pr/" : location.origin + import.meta.env.BASE_URL,
           },
         });
         if (error) throw error;
