@@ -24,6 +24,9 @@ final class WebKitCheck: NSObject, WKScriptMessageHandlerWithReply, WKNavigation
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "fittrack")
         config.userContentController.addUserScript(WKUserScript(source: """
         window.errors=[];
+        window.testUser={id:"fake-user",email:"local@example.invalid",aud:"authenticated",user_metadata:{}};
+        window.testProfile={id:"fixture",user_id:"fake-user",updated_at:new Date().toISOString(),
+                            data:{name:"Alex",unit:"lb",startDate:"2026-04-03",onboardingRequired:false}};
         // Ningún correo o dato de prueba sale del proceso. Se utiliza el SDK real.
         const localFetch = window.fetch.bind(window);
         window.fetch = async (req,init) => {
@@ -45,7 +48,19 @@ final class WebKitCheck: NSObject, WKScriptMessageHandlerWithReply, WKNavigation
             if (body.auth_code !== window.testCode || digest !== window.expectedChallenge) throw Error('PKCE');
             window.testExchanged = true;
             return json({access_token:"synthetic",refresh_token:"synthetic",token_type:"bearer",
-                         expires_in:3600,user:{id:"fake-user",aud:"authenticated",user_metadata:{}}});
+                         expires_in:3600,user:window.testUser});
+          }
+          if (url.pathname === "/auth/v1/user") {
+            if(init?.method==="PUT") {
+              const body=JSON.parse(init.body);
+              if(body.password!=="only-a-local-test" || body.current_password) throw Error('Cambio de contraseña');
+              window.didUpdate=true;
+            }
+            return json(window.testUser);
+          }
+          if (url.pathname === "/rest/v1/fittrack_user_profiles") {
+            if(init?.method==="POST") window.testProfile=JSON.parse(init.body);
+            return json([window.testProfile]);
           }
           return json([]);
         };
@@ -108,6 +123,30 @@ final class WebKitCheck: NSObject, WKScriptMessageHandlerWithReply, WKNavigation
         for (let n=0;n<40&&document.querySelector(".auth-page");n++) await wait();
         if (!window.testExchanged || document.querySelector(".auth-page") || !document.querySelector('#root > *'))
           return "No se completó el acceso simulado";
+        const avatar=()=>document.querySelector('[aria-label="Abrir ajustes de perfil"]');
+        for(let n=0;n<50 && !avatar();n++) await wait();
+        if(!avatar()) return "Sin acceso a los ajustes";
+        avatar().click();
+        for(let n=0;n<40 && !btn("Editar perfil");n++) await wait();
+        if(!btn("Editar perfil")) return "Sin editor de perfil";
+        btn("Editar perfil").click();
+        await wait();
+        const name=document.querySelector('.account-editor input[autocomplete=name]');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(name,"Sam");
+        name.dispatchEvent(new Event("input",{bubbles:true}));
+        await wait();
+        btn("Guardar perfil").click();
+        for(let n=0;n<50 && window.testProfile.data.name!=="Sam";n++) await wait();
+        if(window.testProfile.data.name!=="Sam" || window.testProfile.user_id!==window.testUser.id)
+          return "No se guardó el perfil de prueba";
+        btn("Cambiar contraseña").click();
+        await wait();
+        if(document.documentElement.scrollWidth>innerWidth+1) return "Ancho de los ajustes";
+        document.querySelector("#password").value=document.querySelector("#confirm").value="only-a-local-test";
+        btn("Guardar contraseña").click();
+        for(let n=0;n<40 && !document.querySelector(".account-success");n++) await wait();
+        if(!window.didUpdate || !document.querySelector(".account-success") ||
+           JSON.stringify(localStorage).includes("only-a-local-test")) return "Cambio de contraseña tras el enlace";
         return window.errors.length?window.errors.join('|'):"OK";
         """,arguments:[:],in: nil, in: .page){ result in
             switch result {

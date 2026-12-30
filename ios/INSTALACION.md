@@ -8,6 +8,12 @@ En la app de iPhone, pulsa **Entrar con un enlace por correo**, escribe el corre
 
 El enlace dura un tiempo limitado y se valida en la app que lo solicitó. Si ya se usó, se pidió otro o se abrió en un dispositivo diferente, solicita uno nuevo desde la app. No compartas el correo ni el enlace.
 
+## Editar tu cuenta
+
+Abre **Ajustes** o pulsa tu avatar. En **Editar perfil** puedes cambiar la foto, el nombre, el peso inicial, la unidad y la fecha de inicio. Pulsa **Guardar perfil**. Los objetivos diarios se guardan por separado.
+
+Para elegir una nueva contraseña, entra con tu cuenta, abre **Ajustes → Cambiar contraseña** y escribe dos veces la nueva clave de al menos 12 caracteres. Pulsa **Guardar contraseña** con conexión a internet. Si aparece **Enviar código**, solicítalo y escríbelo en la app para confirmar el cambio.
+
 ## Instalar con AltStore Classic
 
 1. Abre **AltServer** en el Mac. Conecta el iPhone desbloqueado por cable. Confirma que confías en este Mac si lo reconoces.
