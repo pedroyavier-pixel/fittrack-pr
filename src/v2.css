@@ -13,8 +13,19 @@
   accent-color: var(--orange);
 }
 html {
+  touch-action: pan-x pan-y;
   background: var(--ink);
   scroll-padding-block: 70px 150px;
+}
+/* Durante el gesto también se detienen las listas que se desplazan aparte. */
+html.multi-touch,
+html.multi-touch :is(dialog[open], .cinema, .filmstrip, table, .history-filters) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.history-filters {
+  overflow-x: auto;
+  padding-bottom: 5px;
 }
 button,
 a,
