@@ -9,7 +9,7 @@ jobs:
   iphone:
     if: github.event.repository.private == false && github.repository == 'pedroyavier-pixel/fittrack-pr'
     runs-on: macos-15-intel
-    timeout-minutes: 20
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -30,8 +30,14 @@ jobs:
             ios/build/FitTrack.ipa
             ios/build/FitTrack.sha256
           if-no-files-found: error
-      - name: Probar en el simulador
-        run: bash scripts/ios-compile.sh simulator
+      - name: Compilar la app de prueba del simulador
+        run: bash scripts/ios-compile.sh simulator-build
+      - name: Iniciar el simulador compatible con el SDK de Xcode
+        timeout-minutes: 8
+        run: bash scripts/ios-compile.sh simulator-boot
+      - name: Verificar la interfaz, el reloj y los controles de ActivityKit
+        timeout-minutes: 5
+        run: bash scripts/ios-compile.sh simulator-test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

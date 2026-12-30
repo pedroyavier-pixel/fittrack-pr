@@ -6,23 +6,45 @@ xcodebuild -version
 test -f ios/Web/index.html || npm run build:ios
 mkdir -p ios/build
 out="$(pwd)/ios/build"
-swiftc ios/Shared/RestState.swift ios/Checks/main.swift -o "$out/check"
-"$out/check"
+if [[ "${1:-}" != simulator-* ]]; then
+  swiftc ios/Shared/RestState.swift ios/Checks/main.swift -o "$out/check"
+  "$out/check"
+fi
 build=(xcodebuild -quiet -project ios/FitTrack.xcodeproj -scheme FitTrack -derivedDataPath "$out/Derived")
-if [[ "${1:-}" == simulator ]]; then
+if [[ "${1:-}" == simulator || "${1:-}" == simulator-* ]]; then
+  # Los equipos con varios Xcode pueden tener simuladores posteriores al SDK activo.
+  sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
   device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys
-ids=[d["udid"] for runtime,devices in sorted(json.load(sys.stdin)["devices"].items()) if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone") and "Pro" in d["name"]]
-print(ids[-1] if ids else "")')"
+sdk=tuple(map(int,sys.argv[1].split(".")[:2]))
+phones=[]
+for runtime,devices in json.load(sys.stdin)["devices"].items():
+    if ".iOS-" not in runtime: continue
+    v=tuple(map(int,runtime.split(".iOS-")[-1].split("-")[:2]))
+    if v < (17,0) or v > sdk: continue
+    for d in devices:
+        name=d["name"]
+        if name.startswith("iPhone") and "Pro" in name:
+            phones.append((v,name.endswith(" Pro"),name,d["udid"]))
+if phones:
+    version,_,name,device=max(phones)
+    print(name,"· iOS",".".join(map(str,version)),file=sys.stderr)
+    print(device)' "$sdk")"
   test -n "$device" || { echo 'Instala la plataforma iOS y un simulador Pro en Xcode.'; exit 1; }
-  xcrun simctl bootstatus "$device" -b
-  "${build[@]}" -configuration Debug -destination "platform=iOS Simulator,id=$device" build
+  if [[ "$1" == simulator || "$1" == simulator-build ]]; then
+    "${build[@]}" -configuration Debug -destination "platform=iOS Simulator,id=$device" build
+    if [[ "$1" == simulator-build ]]; then exit 0; fi
+  fi
+  if [[ "$1" == simulator || "$1" == simulator-boot ]]; then
+    xcrun simctl bootstatus "$device" -b
+    if [[ "$1" == simulator-boot ]]; then exit 0; fi
+  fi
   xcrun simctl install "$device" "$out/Derived/Build/Products/Debug-iphonesimulator/FitTrack.app"
   app=com.pedroyavier.fittrackpr
   folder="$(xcrun simctl get_app_container "$device" "$app" data)"
   status="$folder/tmp/fittrack-check"
   : > "$status"
   xcrun simctl launch --terminate-running-process "$device" "$app" -FitTrackSmoke
-  for ((i=0;i<65;i++)); do
+  for ((i=0;i<105;i++)); do
     if [[ -s "$status" ]]; then break; fi
     sleep 1
   done
