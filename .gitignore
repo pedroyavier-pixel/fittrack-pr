@@ -12,3 +12,14 @@ dist/
 supabase/.temp/
 
 qa-guide.html
+
+# Xcode
+ios/Web/
+ios/build/
+**/xcuserdata/
+*.xcuserstate
+*.ipa
+*.mobileprovision
+*.p12
+*.xcarchive/
+.DS_Store

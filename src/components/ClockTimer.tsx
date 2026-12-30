@@ -1,3 +1,5 @@
+import { isNativeIOS } from "../lib/ios";
+import { IOSRest } from "./IOSRest";
 import { Timer } from "lucide-react";
 import { useState } from "react";
 import {
@@ -20,6 +22,7 @@ export function ClockTimer({
 }) {
   const [automatic, setAutomatic] = useState(() => autoClockEnabled(userId));
   const [error, setError] = useState(false);
+  if (isNativeIOS()) return seconds ? null : <IOSRest />;
   if (!isIPhone()) return null;
   return (
     <details className="clock-setup">

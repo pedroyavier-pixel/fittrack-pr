@@ -1,7 +1,7 @@
 import { ClockTimer } from "./ClockTimer";
 import { requestClockForSet } from "../lib/iphoneTimer";
 import { rules } from "../lib/evidence";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -61,6 +61,11 @@ type Draft = {
 export function LiveSession({ store, row, now, unit, back, finish }: Props) {
   const [error, setError] = useState(""),
     [editing, setEditing] = useState(false);
+  useEffect(() => {
+    const warn = () => setError("El descanso sigue en FitTrack. Revisa las actividades en vivo en Ajustes del iPhone.");
+    window.addEventListener("fittrack-ios-unavailable", warn);
+    return () => window.removeEventListener("fittrack-ios-unavailable", warn);
+  }, []);
   const d = row.data,
     all: Exercise[] = d.exercises || [],
     block = d.plan?.conditioning;
