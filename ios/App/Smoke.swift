@@ -50,7 +50,13 @@ extension HomeController {
                         self.recordCheck("No se pudo saltar el descanso")
                         return
                     }
-                    _ = await clock.sync(session: session, end: Date().milliseconds + 90_000)
+                    // La apertura en frío de otra app en el simulador de CI puede tardar más de 90 s.
+                    let displayEnd = Date().milliseconds + 600_000
+                    _ = await clock.sync(session: session, end: displayEnd)
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    guard Activity<RestAttributes>.activities.contains(where: {
+                        $0.attributes.key == key && $0.content.state.end.milliseconds == displayEnd
+                    }) else { self.recordCheck("No se reactivó el contador"); return }
                     self.recordCheck("OK")
                 }
                 return

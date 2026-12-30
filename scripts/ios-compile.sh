@@ -56,6 +56,8 @@ if phones:
   xcrun simctl launch "$device" com.apple.Preferences
   sleep 5
   xcrun simctl io "$device" screenshot "$out/Descanso.png"
+  sleep 12
+  xcrun simctl io "$device" screenshot "$out/Descanso2.png"
   xcrun simctl terminate "$device" "$app" || true
   exit 0
 fi
