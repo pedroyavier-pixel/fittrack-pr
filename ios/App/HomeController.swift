@@ -156,8 +156,10 @@ private final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
                 controller.forwardPending()
                 replyHandler(true, nil)
             case "settings":
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
+                guard let url = URL(string: UIApplication.openSettingsURLString),
+                      await UIApplication.shared.open(url) else {
+                    replyHandler(nil, "No se pudieron abrir los ajustes de FitTrack.")
+                    return
                 }
                 replyHandler(true, nil)
             case "share":

@@ -1,4 +1,5 @@
 #if DEBUG
+import ActivityKit
 import WebKit
 
 extension HomeController {
@@ -15,21 +16,53 @@ extension HomeController {
         const status=await api.postMessage({op:'status'});
         if(typeof status.island!=='boolean')return 'sin estado de iOS';
         const until=Date.now()+60000;
-        const result=await api.postMessage({op:'rest',id:crypto.randomUUID(),until});
+        const id=crypto.randomUUID();
+        const result=await api.postMessage({op:'rest',id,until});
         if(result.until!==until)return 'sin reloj';
         await api.postMessage({op:'stop'});
-        return 'OK';
+        await api.postMessage({op:'rest',id,until});
+        return id;
         """
         web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
             let outcome: String
             switch result {
-            case .success(let answer): outcome = answer as? String ?? "Respuesta vacía"
+            case .success(let answer):
+                guard let value = answer as? String, let session = UUID(uuidString: value) else {
+                    self.recordCheck(answer as? String ?? "Respuesta vacía")
+                    return
+                }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    let key = session.uuidString
+                    guard let active = Activity<RestAttributes>.activities.first(where: { $0.attributes.key == key }) else {
+                        self.recordCheck("Sin actividad de descanso en el simulador")
+                        return
+                    }
+                    let end = active.content.state.end.milliseconds
+                    let clock = RestController.shared
+                    await clock.adjust(key: key, extend: true)
+                    guard await clock.sync(session: session, end: end) == end + 15_000 else {
+                        self.recordCheck("No se sumaron 15 segundos")
+                        return
+                    }
+                    await clock.adjust(key: key, extend: false)
+                    guard await clock.sync(session: session, end: end) == 0 else {
+                        self.recordCheck("No se pudo saltar el descanso")
+                        return
+                    }
+                    _ = await clock.sync(session: session, end: Date().milliseconds + 90_000)
+                    self.recordCheck("OK")
+                }
+                return
             case .failure(let error): outcome = error.localizedDescription
             }
-            try? outcome.write(to: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("fittrack-check"),
-                               atomically: true, encoding: .utf8)
+            self.recordCheck(outcome)
         }
         #endif
+    }
+    private func recordCheck(_ outcome: String) {
+        try? outcome.write(to: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("fittrack-check"),
+                           atomically: true, encoding: .utf8)
     }
 }
 #endif

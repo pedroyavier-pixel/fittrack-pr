@@ -37,5 +37,5 @@ jobs:
         with:
           name: Simulador
           retention-days: 1
-          path: ios/build/iPhone.png
+          path: ios/build/*.png
           if-no-files-found: ignore

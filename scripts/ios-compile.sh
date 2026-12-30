@@ -11,7 +11,7 @@ swiftc ios/Shared/RestState.swift ios/Checks/main.swift -o "$out/check"
 build=(xcodebuild -quiet -project ios/FitTrack.xcodeproj -scheme FitTrack -derivedDataPath "$out/Derived")
 if [[ "${1:-}" == simulator ]]; then
   device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys
-ids=[d["udid"] for runtime,devices in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone") and "Pro" in d["name"]]
+ids=[d["udid"] for runtime,devices in sorted(json.load(sys.stdin)["devices"].items()) if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone") and "Pro" in d["name"]]
 print(ids[-1] if ids else "")')"
   test -n "$device" || { echo 'Instala la plataforma iOS y un simulador Pro en Xcode.'; exit 1; }
   xcrun simctl bootstatus "$device" -b
@@ -30,6 +30,11 @@ print(ids[-1] if ids else "")')"
   echo "Prueba del acceso, 3D y puente nativo en el simulador"
   cat "$status"
   grep -qx 'OK' "$status"
+  echo " · Alta, ampliación y cancelación en ActivityKit comprobadas."
+  xcrun simctl launch "$device" com.apple.Preferences
+  sleep 5
+  xcrun simctl io "$device" screenshot "$out/Descanso.png"
+  xcrun simctl terminate "$device" "$app" || true
   exit 0
 fi
 "${build[@]}" -configuration Release -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build
