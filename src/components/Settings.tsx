@@ -3,7 +3,7 @@ import {PrivateWeek} from "./PrivateWeek"
 import {Steps} from './Steps'
 import {Preferences} from './Insights'
 import {prDate} from '../lib/time'
-import {patchProfile} from '../lib/session'
+import { AccountSettings } from "./AccountSettings";
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -41,15 +41,7 @@ const days = [
   "Sábado",
 ];
 const mealNames = ["Desayuno", "Almuerzo", "Merienda", "Cena"];
-const kgPerLb = 1 / 2.2046226218;
-const fromLb = (n: number, unit: string) =>
-  Math.round(n * (unit === "kg" ? kgPerLb : 1) * 100) / 100;
-const toLb = (n: number, unit: string) => (unit === "kg" ? n / kgPerLb : n);
 const positive = (n: number) => Number.isFinite(n) && n > 0;
-const validDate = (d: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(d) &&
-  !Number.isNaN(Date.parse(d + "T12:00:00-04:00"));
-
 function loadMenu(store: FitStore, day: number): Meal[] {
   const current = menuFor(store, day) as Meal[];
   return mealNames.map((name) => ({
@@ -75,17 +67,18 @@ function exerciseDrafts(store: FitStore) {
 
 export function Settings({
   store,
+  email,
   onClose,
   onPersonalize,
   onNotifications,
 }: {
   store: FitStore;
+  email?: string;
   onClose: () => void;
   onPersonalize?: () => void;
   onNotifications: () => void;
 }) {
   const [tab, setTab] = useState<"profile" | "workout" | "menu">("profile");
-  const [p, setP] = useState(() => ({ ...profile(store) }));
   const [g, setG] = useState(() => ({ ...goals(store) }));
   const [day, setDay] = useState(1);
   const [plan, setPlan] = useState<WorkoutDay>(() => ({
@@ -100,7 +93,6 @@ export function Settings({
   const [error, setError] = useState("");
   const exLib = exerciseLibrary(store);
   const foodLib = foodLibrary(store);
-  const unit = p.unit === "kg" ? "kg" : "lb";
   const touch = () => {
     setMessage("Cambios sin guardar.");
     setError("");
@@ -122,18 +114,8 @@ export function Settings({
       setMessage("");
     }
   }
-  function saveProfile(e: FormEvent) {
+  function saveGoals(e: FormEvent) {
     e.preventDefault();
-    if (
-      !p.name?.trim() ||
-      !validDate(p.startDate) ||
-      (p.initialWeightLb !== null &&
-        p.initialWeightLb !== "" &&
-        !positive(Number(p.initialWeightLb)))
-    ) {
-      setError("Revisa el nombre, la fecha inicial y el peso.");
-      return;
-    }
     if (
       g.trackingEnabled !== false &&
       !(["kcal", "protein", "carbs", "fat"] as const).every((k) =>
@@ -144,28 +126,13 @@ export function Settings({
       return;
     }
     runSave(() => {
-      const current = store.list("user_profiles")[0];
-      store.save(
-        "user_profiles",
-        {
-          ...current?.data,
-          startDate:p.startDate,
-          name: p.name.trim(),
-          initialWeightLb:
-            p.initialWeightLb === null || p.initialWeightLb === ""
-              ? null
-              : Number(p.initialWeightLb),
-          unit,
-        },
-        { id: current?.id || seedId(store.userId, "profile") },
-      );
       const currentGoal = store.list("user_goals")[0];
       store.save(
         "user_goals",
         { ...currentGoal?.data, ...g },
         { id: currentGoal?.id || seedId(store.userId, "goals") },
       );
-    }, "Perfil y objetivos actualizados.");
+    }, "Objetivos actualizados.");
   }
   function selectDay(next: number) {
     const saved = planFor(store, next);
@@ -391,15 +358,13 @@ export function Settings({
   return (
     <section className="stack settings-page">
       <div className="section-title">
-        <div>
-          <h1>Ajustes</h1>
-          <p className="muted">{p.name}</p>
-        </div>
+        <h1>Ajustes</h1>
         <button type="button" className="btn ghost" onClick={onClose}>
           <ArrowLeft size={17} />
           Volver
         </button>
       </div>
+      <AccountSettings store={store} email={email} />
       <button
         type="button"
         className="notification-entry"
@@ -451,21 +416,6 @@ export function Settings({
         <details className="review-card" id="connections"><summary>Salud y pasos</summary>
         <Steps store={store} settings date={prDate()}/>
         </details>
-        <details className="review-card"><summary>Foto y visualización</summary>
-        <p>La foto opcional se guarda en tu perfil privado. Usa un archivo JPEG o PNG.</p>
-        <input type="file" aria-label="Foto del perfil" accept="image/jpeg,image/png" onChange={async ev=>{
-         const file=ev.target.files?.[0];if(!file)return
-         try{if(file.size>10485760||!['image/jpeg','image/png'].includes(file.type))throw Error()
-         const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas')
-         canvas.width=canvas.height=160
-         const size=Math.min(bitmap.width,bitmap.height)
-         canvas.getContext('2d')!.drawImage(bitmap,(bitmap.width-size)/2,(bitmap.height-size)/2,size,size,0,0,160,160)
-         bitmap.close();patchProfile(store,{avatar:canvas.toDataURL('image/jpeg',.8)});setMessage("Foto guardada.")
-         }catch{setError("Selecciona un JPEG o PNG menor de 10 MB.")}
-        }}/>
-        {profile(store).avatar&&<button className="text-btn" onClick={()=>patchProfile(store,{avatar:null})}>Quitar foto</button>}
-        <label className="check-row"><input type="checkbox" checked={!!profile(store).hideEnergy} onChange={ev=>patchProfile(store,{hideEnergy:ev.target.checked})}/>Registrar comidas sin mostrar calorías</label>
-        </details>
       </>}
       {tab === "profile" && (
         <section className="card stack">
@@ -488,76 +438,7 @@ export function Settings({
       )}
 
       {tab === "profile" && (
-        <form className="stack" onSubmit={saveProfile}>
-          <div className="card stack">
-            <h2>Tu perfil</h2>
-            <div className="grid2">
-              <label className="field">
-                Nombre
-                <input
-                  required
-                  maxLength={80}
-                  value={p.name || ""}
-                  onChange={(e) => {
-                    setP({ ...p, name: e.target.value });
-                    touch();
-                  }}
-                />
-              </label>
-              <label className="field">
-                Inicio del seguimiento
-                <input
-                  required
-                  type="date"
-                  value={p.startDate || ""}
-                  onChange={(e) => {
-                    setP({ ...p, startDate: e.target.value });
-                    touch();
-                  }}
-                />
-              </label>
-              <label className="field">
-                Unidad de peso
-                <select
-                  value={unit}
-                  onChange={(e) => {
-                    setP({ ...p, unit: e.target.value });
-                    touch();
-                  }}
-                >
-                  <option value="lb">Libras (lb)</option>
-                  <option value="kg">Kilogramos (kg)</option>
-                </select>
-              </label>
-              <label className="field">
-                Peso inicial ({unit}, opcional)
-                <input
-                  type="number"
-                  min="0.1"
-                  step="any"
-                  value={
-                    p.initialWeightLb === null || p.initialWeightLb === ""
-                      ? ""
-                      : fromLb(Number(p.initialWeightLb), unit)
-                  }
-                  onChange={(e) => {
-                    setP({
-                      ...p,
-                      initialWeightLb:
-                        e.target.value === ""
-                          ? null
-                          : toLb(Number(e.target.value), unit),
-                    });
-                    touch();
-                  }}
-                />
-              </label>
-            </div>
-            <p className="muted small">
-              Tu rutina se repite cada semana, sin fecha límite. Los registros
-              usan America/Puerto_Rico.
-            </p>
-          </div>
+        <form className="stack" onSubmit={saveGoals}>
           <div className="card stack">
             <h2>Objetivos diarios</h2>
             <p className="muted">
@@ -620,7 +501,7 @@ export function Settings({
           </div>
           <button type="submit" className="btn primary">
             <Save size={18} />
-            Guardar perfil y objetivos
+            Guardar objetivos
           </button>
         </form>
       )}

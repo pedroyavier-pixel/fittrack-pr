@@ -94,13 +94,15 @@ export default function App() {
         {error && <p className="notice">{error}</p>}
       </>
     );
-  return <FitTrackShell key={session.user.id} userId={session.user.id} />;
+  return <FitTrackShell key={session.user.id} userId={session.user.id} email={session.user.email} />;
 }
 export function FitTrackShell({
   userId,
+  email,
   testStore,
 }: {
   userId: string;
+  email?: string;
   testStore?: FitStore;
 }) {
   const store = useMemo(
@@ -617,6 +619,7 @@ export function FitTrackShell({
               <>
                 <Settings
                   store={store}
+                  email={email}
                   onClose={() => changeView("today")}
                   onPersonalize={() => setCustomizing(true)}
                   onNotifications={() => changeView("notifications")}
