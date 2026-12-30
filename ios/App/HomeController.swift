@@ -53,7 +53,7 @@ final class HomeController: UIViewController, WKUIDelegate, WKNavigationDelegate
     func forwardPending() {
         guard let kind = Self.pending, LocalAssets.isHome(web.url) else { return }
         web.callAsyncJavaScript("return window.fitTrackOpen?.(kind) === true", arguments: ["kind": kind],
-                                in: nil, contentWorld: .page) { result in
+                                in: nil, in: .page) { result in
             if case .success(let handled) = result, (handled as? Bool) == true,
                Self.pending == kind { Self.pending = nil }
         }

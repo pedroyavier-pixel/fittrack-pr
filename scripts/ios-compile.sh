@@ -34,8 +34,10 @@ print(ids[-1] if ids else "")')"
 fi
 "${build[@]}" -configuration Release -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build
 app="$out/Derived/Build/Products/Release-iphoneos/FitTrack.app"
-test -x "$app/FitTrack" && test -x "$app/PlugIns/FitTrackRest.appex/FitTrackRest"
-test -s "$app/Web/index.html" && test -s "$app/Web/rig/FitTrack.glb"
+test -x "$app/FitTrack"
+test -x "$app/PlugIns/FitTrackRest.appex/FitTrackRest"
+test -s "$app/Web/index.html"
+test -s "$app/Web/rig/FitTrack.glb"
 plutil -extract NSSupportsLiveActivities raw "$app/Info.plist" | grep -q true
 stage="$(mktemp -d "$out/package.XXXXXXXX")"
 mkdir "$stage/Payload"

@@ -20,7 +20,7 @@ extension HomeController {
         await api.postMessage({op:'stop'});
         return 'OK';
         """
-        web.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page) { result in
+        web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
             let outcome: String
             switch result {
             case .success(let answer): outcome = answer as? String ?? "Respuesta vacía"

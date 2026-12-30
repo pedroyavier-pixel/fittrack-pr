@@ -31,8 +31,15 @@ final class LocalAssets: NSObject, WKURLSchemeHandler {
             task.didFailWithError(URLError(.fileDoesNotExist))
             return
         }
-        let encoding = type.hasPrefix("text/") ? "utf-8" : nil
-        task.didReceive(URLResponse(url: url, mimeType: type, expectedContentLength: data.count, textEncodingName: encoding))
+        // fetch() y el cargador GLTF necesitan un estado 200 también en un esquema propio.
+        let mime = type.hasPrefix("text/") ? type + "; charset=utf-8" : type
+        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                            headerFields: ["Content-Type": mime, "Content-Length": String(data.count),
+                                                           "X-Content-Type-Options": "nosniff"]) else {
+            task.didFailWithError(URLError(.badServerResponse))
+            return
+        }
+        task.didReceive(response)
         task.didReceive(data)
         task.didFinish()
     }
