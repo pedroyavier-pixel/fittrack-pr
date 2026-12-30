@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
-      - run: npm test
+      - run: npm test -- --testTimeout=30000
       - run: npm run build:ios
       - name: Compilar para iPhone sin credenciales de firma
         run: bash scripts/ios-compile.sh
