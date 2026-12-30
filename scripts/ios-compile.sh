@@ -14,7 +14,7 @@ build=(xcodebuild -quiet -project ios/FitTrack.xcodeproj -scheme FitTrack -deriv
 if [[ "${1:-}" == simulator || "${1:-}" == simulator-* ]]; then
   # Prueba el SDK del compilador y, en una ejecución separada, el último iOS instalado.
   sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-  device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys
+  selection="$(xcrun simctl list devices available -j | python3 -c 'import json,sys
 sdk=tuple(map(int,sys.argv[1].split(".")[:2]))
 phones=[]
 for runtime,devices in json.load(sys.stdin)["devices"].items():
@@ -28,9 +28,16 @@ for runtime,devices in json.load(sys.stdin)["devices"].items():
 if phones:
     version,_,name,device=max(phones)
     print(name,"· iOS",".".join(map(str,version)),file=sys.stderr)
-    print(device)' "$sdk" "${FITTRACK_SIMULATOR:-sdk}")"
+    print(".".join(map(str,version)) + ":" + device)' "$sdk" "${FITTRACK_SIMULATOR:-sdk}")"
+  runtime="${selection%%:*}"
+  device="${selection#*:}"
   test -n "$device" || { echo 'Instala la plataforma iOS y un simulador Pro en Xcode.'; exit 1; }
   if [[ "$1" == simulator || "$1" == simulator-build ]]; then
+    # El runtime simulado 18.5 carece de libswiftWebKit para destinos anteriores a 18.4.
+    # https://bugs.webkit.org/show_bug.cgi?id=293831 · La app de iPhone conserva iOS 17.
+    if [[ "$runtime" == 18.5 ]]; then
+      build+=(IPHONEOS_DEPLOYMENT_TARGET=18.4)
+    fi
     "${build[@]}" -configuration Debug -destination "platform=iOS Simulator,id=$device" build
     if [[ "$1" == simulator-build ]]; then exit 0; fi
   fi
