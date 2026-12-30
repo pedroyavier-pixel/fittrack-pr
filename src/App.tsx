@@ -1,4 +1,5 @@
 import { isNativeIOS, iosRequest } from "./lib/ios";
+import { forgetEmailRequest } from "./lib/iosAuth";
 import { listenToIOS } from "./lib/iosWorkout";
 import { canUsePlayer, planOn } from "./lib/session";
 import { SessionAccess } from "./components/SessionAccess";
@@ -66,6 +67,7 @@ export default function App() {
       if (current && current !== next?.user.id) clearDeviceData(current);
       if (isNativeIOS() && (!next || (current && current !== next.user.id)))
         void iosRequest({op:"logout"}).catch(()=>{});
+      if (next) forgetEmailRequest();
       current = next?.user.id;
       setSession(next);
     };

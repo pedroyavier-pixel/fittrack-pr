@@ -2,6 +2,12 @@
 
 La app necesita iOS 17 o posterior. Usa tu cuenta habitual de FitTrack. La versión web puede seguir instalada y cada una tiene su propia copia local. Antes de cambiar de una a otra, espera a que se sincronicen los datos pendientes. Evita modificar la misma sesión desde dos dispositivos a la vez.
 
+## Entrar sin contraseña
+
+En la app de iPhone, pulsa **Entrar con un enlace por correo**, escribe el correo de tu cuenta y elige **Recibir enlace de acceso**. Abre el correo más reciente en ese mismo iPhone. Si iOS pide confirmación, toca **Abrir**. Si el lector de correo detiene el salto, toca **Abrir FitTrack** en la página de retorno. Los enlaces anteriores a esta actualización siguen apuntando a la web.
+
+El enlace dura un tiempo limitado y se valida en la app que lo solicitó. Si ya se usó, se pidió otro o se abrió en un dispositivo diferente, solicita uno nuevo desde la app. No compartas el correo ni el enlace.
+
 ## Instalar con AltStore Classic
 
 1. Abre **AltServer** en el Mac. Conecta el iPhone desbloqueado por cable. Confirma que confías en este Mac si lo reconoces.

@@ -14,20 +14,28 @@ final class LocalAssets: NSObject, WKURLSchemeHandler {
                url.user == nil && url.password == nil && url.path == home.path && url.query == nil
     }
 
+    // En un iPhone, /var y /private/var pueden identificar el mismo contenedor.
+    // Comparar la ruta original con una normalizada rechaza incluso index.html.
+    static func resource(_ path: String, in bundle: URL) -> URL? {
+        guard path.range(of: #"^/[a-zA-Z0-9_./-]+$"#, options: .regularExpression) != nil,
+              !path.contains("..") else { return nil }
+        let root = bundle.appendingPathComponent("Web", isDirectory: true)
+            .standardizedFileURL.resolvingSymlinksInPath()
+        let file = root.appendingPathComponent(String(path.dropFirst()))
+            .standardizedFileURL.resolvingSymlinksInPath()
+        return file.path.hasPrefix(root.path + "/") ? file : nil
+    }
+
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, url.scheme == Self.home.scheme, url.host == Self.home.host,
               task.request.httpMethod == "GET", let bundle = Bundle.main.resourceURL,
               let type = Self.types[url.pathExtension],
               let path = url.path.removingPercentEncoding,
-              path.range(of: #"^/[a-zA-Z0-9_./-]+$"#, options: .regularExpression) != nil,
-              !path.contains("..") else {
+              let file = Self.resource(path, in: bundle) else {
             task.didFailWithError(URLError(.unsupportedURL))
             return
         }
-        let root = bundle.appendingPathComponent("Web", isDirectory: true)
-        let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
-        guard file.path.hasPrefix(root.path + "/"),
-              let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {
+        guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {
             task.didFailWithError(URLError(.fileDoesNotExist))
             return
         }

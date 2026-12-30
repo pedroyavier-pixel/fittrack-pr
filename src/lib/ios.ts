@@ -8,6 +8,8 @@ export type IOSStatus = {
 export type IOSRequest =
   | { op: "rest"; id: string; until: number }
   | { op: "stop" | "logout" | "status" | "settings" | "ready" }
+  | { op: "takeSignIn" }
+  | { op: "challenge"; verifier: string }
   | { op: "plan"; items: { at: number; kind: string }[] }
   | { op: "notifications"; scope: "rest" | "workout"; enabled: boolean }
   | { op: "share"; file: string; text: string };

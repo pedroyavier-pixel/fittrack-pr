@@ -1,5 +1,6 @@
 import { isNativeIOS } from "../lib/ios";
-import { useState, type FormEvent } from "react";
+import { emailReturnURL, finishEmailSignIn } from "../lib/iosAuth";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Mail } from "lucide-react";
 import { supabase } from "../lib/client";
 export default function Auth() {
@@ -10,25 +11,70 @@ export default function Auth() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const native = isNativeIOS();
+  useEffect(() => {
+    if (!native) return;
+    let active = true;
+    async function receive() {
+      let exchanging = false;
+      try {
+        const result = await finishEmailSignIn(supabase.auth, () => {
+          exchanging = true;
+          setBusy(true);
+          setMsg("Abriendo tu cuenta…");
+        });
+        if (!active || result === "none" || result === "success") return;
+        setMode("code");
+        setSent(false);
+        setCode("");
+        setMsg(
+          result === "wrong-device"
+            ? "Usa el último enlace que pediste desde este iPhone o solicita otro."
+            : "El enlace caducó o ya se usó. Solicita uno nuevo.",
+        );
+      } catch {
+        if (active)
+          setMsg(
+            "No se pudo abrir el enlace. Comprueba tu conexión y solicita uno nuevo.",
+          );
+      } finally {
+        if (exchanging && active) setBusy(false);
+      }
+    }
+    window.addEventListener("fittrack-ios-sync", receive);
+    void receive();
+    return () => {
+      active = false;
+      window.removeEventListener("fittrack-ios-sync", receive);
+    };
+  }, [native]);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg("");
     try {
       if (mode === "code") {
-        const { error } = sent
-          ? await supabase.auth.verifyOtp({ email, token: code, type: "email" })
+        const verifying = sent && !!code.trim();
+        const { error } = verifying
+          ? await supabase.auth.verifyOtp({
+              email,
+              token: code.trim(),
+              type: "email",
+            })
           : await supabase.auth.signInWithOtp({
               email,
               options: {
-                emailRedirectTo: isNativeIOS() ? "https://pedroyavier-pixel.github.io/fittrack-pr/" : location.origin + import.meta.env.BASE_URL,
+                emailRedirectTo: emailReturnURL(),
+                ...(native ? { shouldCreateUser: false } : {}),
               },
             });
         if (error) throw error;
-        if (!sent) {
+        if (!verifying) {
           setSent(true);
           setMsg(
-            "Revisa tu correo. Puedes abrir el enlace recibido o introducir el código si aparece en el mensaje.",
+            native
+              ? "Abre el último enlace del correo en este iPhone. Toca «Abrir» si iOS lo pide."
+              : "Revisa tu correo. Puedes abrir el enlace recibido o introducir el código si aparece en el mensaje.",
           );
         }
       } else if (mode === "signup") {
@@ -36,13 +82,15 @@ export default function Auth() {
           email,
           password,
           options: {
-            emailRedirectTo: isNativeIOS() ? "https://pedroyavier-pixel.github.io/fittrack-pr/" : location.origin + import.meta.env.BASE_URL,
+            emailRedirectTo: emailReturnURL(),
           },
         });
         if (error) throw error;
         if (!data.session)
           setMsg(
-            "Revisa tu correo y confirma tu cuenta. Después podrás entrar con tu contraseña.",
+            native
+              ? "Abre el enlace de confirmación en este iPhone para entrar en FitTrack."
+              : "Revisa tu correo y confirma tu cuenta. Después podrás entrar con tu contraseña.",
           );
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -106,7 +154,14 @@ export default function Auth() {
                 required
                 autoComplete="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (sent) {
+                    setCode("");
+                    setSent(false);
+                    setMsg("");
+                  }
+                }}
                 placeholder="tu@email.com"
               />
             </label>
@@ -130,11 +185,13 @@ export default function Auth() {
             ) : (
               sent && (
                 <label className="field">
-                  Código del correo
+                  {native
+                    ? "Código si aparece en el correo (opcional)"
+                    : "Código del correo"}
                   <input
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    required
+                    required={!native}
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="Código de verificación"
@@ -149,7 +206,9 @@ export default function Auth() {
                   ? "Crear mi cuenta"
                   : mode === "code"
                     ? sent
-                      ? "Verificar código"
+                      ? native && !code.trim()
+                        ? "Reenviar enlace"
+                        : "Verificar código"
                       : "Recibir enlace de acceso"
                     : "Entrar a mi plan"}
               <ArrowRight size={18} />

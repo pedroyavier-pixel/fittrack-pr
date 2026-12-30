@@ -1,4 +1,4 @@
-// swiftc ios/App/LocalAssets.swift ios/Checks/WebKitCheck.swift -o .../check
+// swiftc ios/App/LocalAssets.swift ios/App/SignIn.swift ios/Checks/WebKitCheck.swift -o .../check
 // Ejecutar con una copia de Web junto al ejecutable, sin iniciar sesión.
 import AppKit
 import WebKit
@@ -8,6 +8,7 @@ import Foundation
 @MainActor
 final class WebKitCheck: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
     private var web: WKWebView!
+    private var callback: [String:String]?
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
@@ -23,6 +24,31 @@ final class WebKitCheck: NSObject, WKScriptMessageHandlerWithReply, WKNavigation
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "fittrack")
         config.userContentController.addUserScript(WKUserScript(source: """
         window.errors=[];
+        // Ningún correo o dato de prueba sale del proceso. Se utiliza el SDK real.
+        const localFetch = window.fetch.bind(window);
+        window.fetch = async (req,init) => {
+          const url = new URL(req.url || req, location.href);
+          if(url.protocol==='fittrack:') return localFetch(req,init);
+          const json = obj => new Response(JSON.stringify(obj), {headers:{'Content-Type':'application/json'}});
+          if (url.pathname === '/auth/v1/otp') {
+            const body=JSON.parse(init.body);
+            const dest = new URL(url.searchParams.get('redirect_to'));
+            if (body.create_user || body.code_challenge_method !== "s256" || body.code_challenge.length!==43 ||
+                dest.origin+dest.pathname!=="https://pedroyavier-pixel.github.io/fittrack-pr/iphone/") throw Error('Solicitud');
+            window.testState=dest.searchParams.get('ft_state');
+            window.expectedChallenge=body.code_challenge;
+            return json({});
+          }
+          if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'pkce') {
+            const body=JSON.parse(init.body);
+            const digest=await webkit.messageHandlers.fittrack.postMessage({op:"challenge",verifier:body.code_verifier});
+            if (body.auth_code !== window.testCode || digest !== window.expectedChallenge) throw Error('PKCE');
+            window.testExchanged = true;
+            return json({access_token:"synthetic",refresh_token:"synthetic",token_type:"bearer",
+                         expires_in:3600,user:{id:"fake-user",aud:"authenticated",user_metadata:{}}});
+          }
+          return json([]);
+        };
         window.addEventListener('error',e=>window.errors.push(e.message));
         document.addEventListener('securitypolicyviolation',e=>window.errors.push(e.violatedDirective));
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -34,7 +60,20 @@ final class WebKitCheck: NSObject, WKScriptMessageHandlerWithReply, WKNavigation
                                replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, LocalAssets.isHome(message.frameInfo.request.url),
               LocalAssets.isHome(message.webView?.url) else { replyHandler(nil,"origen"); return }
-        replyHandler(true,nil)
+        guard let body = message.body as? [String:Any] else { replyHandler(nil,"mensaje"); return }
+        switch body["op"] as? String {
+        case "challenge":
+            replyHandler(SignIn.challenge(body["verifier"] as? String ?? ""), nil)
+        case "takeSignIn":
+            replyHandler(callback ?? [:], nil)
+            callback = nil
+        case "testReturn":
+            guard let string = body["url"] as? String, let url = URL(string: string),
+                  let result = SignIn.parse(url) else { replyHandler(nil,"retorno"); return }
+            callback = result
+            replyHandler(true, nil)
+        default: replyHandler(true,nil)
+        }
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         print(error.localizedDescription);exit(1)
@@ -50,6 +89,25 @@ final class WebKitCheck: NSObject, WKScriptMessageHandlerWithReply, WKNavigation
         const r=await fetch("/rig/FitTrack.glb?v=4");
         const header=await (await r.blob()).slice(0,4).text();
         if(!r.ok||header!=="glTF")return "Fallo GLB "+r.status+' '+r.type+' '+header;
+        const wait=()=>new Promise(r=>setTimeout(r,80));
+        const btn=t=>[...document.querySelectorAll("button")].find(b=>b.textContent.trim()===t);
+        btn("Entrar con un enlace por correo").click();
+        await wait();
+        const field=document.querySelector('input[type=email]');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,"local@example.invalid");
+        field.dispatchEvent(new Event("input",{bubbles:true}));
+        await wait();
+        btn("Recibir enlace de acceso").click();
+        for (let n=0;n<30&&!window.testState;n++) await wait();
+        if(!window.testState) return "No se generó un enlace PKCE";
+        await wait();
+        window.testCode=crypto.randomUUID();
+        const url='com.pedroyavier.fittrackpr://auth/callback?state='+window.testState+'&code='+window.testCode;
+        await window.webkit.messageHandlers.fittrack.postMessage({op:'testReturn',url});
+        window.dispatchEvent(new Event('fittrack-ios-sync'));
+        for (let n=0;n<40&&document.querySelector(".auth-page");n++) await wait();
+        if (!window.testExchanged || document.querySelector(".auth-page") || !document.querySelector('#root > *'))
+          return "No se completó el acceso simulado";
         return window.errors.length?window.errors.join('|'):"OK";
         """,arguments:[:],in: nil, in: .page){ result in
             switch result {

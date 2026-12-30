@@ -9,6 +9,8 @@ out="$(pwd)/ios/build"
 if [[ "${1:-}" != simulator-* ]]; then
   swiftc ios/Shared/RestState.swift ios/Checks/main.swift -o "$out/check"
   "$out/check"
+  swiftc ios/App/LocalAssets.swift ios/App/SignIn.swift ios/Checks/AssetCheck.swift -o "$out/check-assets"
+  "$out/check-assets"
 fi
 build=(xcodebuild -quiet -project ios/FitTrack.xcodeproj -scheme FitTrack -derivedDataPath "$out/Derived")
 if [[ "${1:-}" == simulator || "${1:-}" == simulator-* ]]; then

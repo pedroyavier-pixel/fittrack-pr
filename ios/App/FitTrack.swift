@@ -8,6 +8,7 @@ struct FitTrackApp: App {
         WindowGroup {
             HomeScreen().preferredColorScheme(.dark)
                 .ignoresSafeArea(.container, edges: .all)
+                .onOpenURL { HomeController.receiveSignIn($0) }
         }
     }
 }

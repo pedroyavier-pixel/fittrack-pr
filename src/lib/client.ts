@@ -1,4 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
+import { isNativeIOS } from "./ios";
+import { protectPKCE } from "./iosAuth";
 import { defaultProject } from "./project";
 export const projectUrl =
   import.meta.env.MODE === "demo"
@@ -13,9 +15,9 @@ export const supabase = createClient(
   {
     global: {
       // La caché para uso sin conexión se gestiona por cuenta en FitStore.
-      fetch: (request, init) =>
+      fetch: async (request, init) =>
         fetch(request, {
-          ...init,
+          ...(await protectPKCE(projectUrl, request, init)),
           cache: "no-store",
           credentials: "omit",
           referrerPolicy: "no-referrer",
@@ -24,7 +26,8 @@ export const supabase = createClient(
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
+      flowType: isNativeIOS() ? "pkce" : "implicit",
+      detectSessionInUrl: !isNativeIOS(),
     },
   },
 );

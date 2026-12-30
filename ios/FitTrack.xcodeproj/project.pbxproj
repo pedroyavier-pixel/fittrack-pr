@@ -14,6 +14,7 @@
 		2D803CB315DAF056B8E4449C /* FitTrackRest.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CC73D1F0ADD86D022FB7F697 /* FitTrackRest.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		31A7F412EDD670A757BF171E /* RestState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DEBF552317BCF9522A168A8 /* RestState.swift */; };
 		365CCFB3595549468DC6D459 /* LocalAssets.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3B36318BD7C063F1E282F1 /* LocalAssets.swift */; };
+		707666F3C6144A48B5FEAAFA /* SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEF564F41A24AC78AC49497 /* SignIn.swift */; };
 		374AD610A069414DFA68057F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 421EFA7D20A968C8CE32A998 /* Assets.xcassets */; };
 		67D68ED6D16E29C96D290122 /* FitTrackRest.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F319A352036DD9965793A7 /* FitTrackRest.swift */; };
 		836D7424EB132F9D6CD6A1BA /* Web in Resources */ = {isa = PBXBuildFile; fileRef = 2F43DCC79A90265AC477C948 /* Web */; };
@@ -62,6 +63,7 @@
 		7DEBF552317BCF9522A168A8 /* RestState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestState.swift; sourceTree = "<group>"; };
 		885DDC694ADE7B9193707280 /* Smoke.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
 		AE3B36318BD7C063F1E282F1 /* LocalAssets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalAssets.swift; sourceTree = "<group>"; };
+		0EEF564F41A24AC78AC49497 /* SignIn.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignIn.swift; sourceTree = "<group>"; };
 		CAC54BF4BA46A206FB152C60 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CC73D1F0ADD86D022FB7F697 /* FitTrackRest.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FitTrackRest.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F0F319A352036DD9965793A7 /* FitTrackRest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitTrackRest.swift; sourceTree = "<group>"; };
@@ -106,6 +108,7 @@
 				0A9426969E0AA5DED66805AC /* FitTrack.swift */,
 				138D86ABC7C222B4FEC024A7 /* HomeController.swift */,
 				AE3B36318BD7C063F1E282F1 /* LocalAssets.swift */,
+				0EEF564F41A24AC78AC49497 /* SignIn.swift */,
 				4035EA4726F2E6165A77D161 /* RestController.swift */,
 				885DDC694ADE7B9193707280 /* Smoke.swift */,
 				421EFA7D20A968C8CE32A998 /* Assets.xcassets */,
@@ -269,6 +272,7 @@
 				03805D009694D59764DFA500 /* FitTrack.swift in Sources */,
 				C61AB99BA0D3E21F620CCCBA /* HomeController.swift in Sources */,
 				365CCFB3595549468DC6D459 /* LocalAssets.swift in Sources */,
+				707666F3C6144A48B5FEAAFA /* SignIn.swift in Sources */,
 				9FCE4D79190CCB29B934899B /* RestController.swift in Sources */,
 				086431BFFD9CA33E155E5957 /* Smoke.swift in Sources */,
 				BCAF4D8DF22613C73BD4118A /* RestActivity.swift in Sources */,
@@ -358,7 +362,7 @@
 
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
@@ -383,7 +387,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Rest/Info.plist;
@@ -408,7 +412,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Rest/Info.plist;
@@ -435,7 +439,7 @@
 
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;

@@ -1,6 +1,53 @@
+import WebKit
+import UIKit
+
+extension HomeController {
+    // Solo con el argumento de Xcode -FitTrackCheckUI. Se guarda el resultado y
+    // el PID para distinguir arranques, nunca una captura ni datos de la sesión.
+    func checkVisibleContent(_ web: WKWebView) {
+        web.callAsyncJavaScript("""
+        for (let n = 0; n < 50; n++) {
+          if (testLink && !document.querySelector('.auth-page [role=status]')) {
+            await new Promise(resolve=>setTimeout(resolve,100));
+            continue;
+          }
+          for (const el of document.querySelectorAll('#root input, #root button')) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height || el.disabled) continue;
+            const x = r.left + r.width/2, y = r.top + r.height/2;
+            if (el.contains(document.elementFromPoint(x, y))) return [x, y];
+          }
+          await new Promise(resolve=>setTimeout(resolve,100));
+        }
+        return [];
+        """, arguments: ["testLink": ProcessInfo.processInfo.arguments.contains("-FitTrackCheckLink")],
+           in: nil, in: .page) { [weak self] result in
+            guard let self, case .success(let value) = result, let point = value as? [Double],
+                  point.count == 2, web.window?.windowScene?.activationState == .foregroundActive,
+                  let hit = self.view.hitTest(CGPoint(x: point[0], y: point[1]), with: nil),
+                  hit.isDescendant(of: web) else { return }
+            let config = WKSnapshotConfiguration()
+            config.snapshotWidth = 64
+            web.takeSnapshot(with: config) { image, _ in
+                guard let pixels = image?.cgImage else { return }
+                var grey = [UInt8](repeating: 0, count: 64 * 96)
+                let visible = grey.withUnsafeMutableBytes { data -> Bool in
+                    guard let ctx = CGContext(data: data.baseAddress, width: 64, height: 96, bitsPerComponent: 8,
+                                              bytesPerRow: 64, space: CGColorSpaceCreateDeviceGray(),
+                                              bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+                    ctx.draw(pixels, in: CGRect(x: 0, y: 0, width: 64, height: 96))
+                    return data.filter { $0 > 90 }.count > 24
+                }
+                let file = FileManager.default.temporaryDirectory.appendingPathComponent("fittrack-visible")
+                let status = visible ? "OK" : "BLANK"
+                try? "\(ProcessInfo.processInfo.processIdentifier) \(status)".write(to: file, atomically: true, encoding: .utf8)
+            }
+        }
+    }
+}
+
 #if DEBUG
 import ActivityKit
-import WebKit
 
 extension HomeController {
     // Solo para el simulador de integración. No abre una cuenta ni crea registros.
